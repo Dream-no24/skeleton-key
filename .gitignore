@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.DS_Store
+.env
+.env.*
+.wrangler/
+# NOTE: never ignore .kiro (required by Kiroween rules)
