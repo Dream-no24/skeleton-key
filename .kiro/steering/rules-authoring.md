@@ -1,7 +1,6 @@
 ---
-inclusion:
-  fileMatch:
-    - "engine/rules/**"
+inclusion: fileMatch
+fileMatchPattern: "engine/rules/**"
 ---
 
 # Rules authoring
