@@ -1,0 +1,9 @@
+{
+  "name": "@notice-to-done/medicaid-work",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@notice-to-done/engine": "*"
+  }
+}

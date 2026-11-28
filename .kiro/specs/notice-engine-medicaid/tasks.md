@@ -15,7 +15,7 @@ must pass after every task.
 
 ### Milestone 1 — Minimal end-to-end slice
 
-- [ ] 1. Set up monorepo workspace, tooling, and shared types
+- [x] 1. Set up monorepo workspace, tooling, and shared types
   - Create the directory skeleton: `engine/`, `engine/rules/medicaid-ce/clauses/`, `engine/extractor/`,
     `engine/form/`, `engine/routes/`, `engine/reminders/`, `apps/medicaid-work/src/`,
     `apps/medicaid-work/functions/`, `apps/medicaid-work/public/`, `mcp/`
@@ -27,14 +27,14 @@ must pass after every task.
     `undefined`, no `any`)
   - _Requirements: 2.7, 3.29, 8.6_
 
-- [ ] 2. Implement the `work-hours` clause and its unit tests
+- [x] 2. Implement the `work-hours` clause and its unit tests
   - Create `engine/rules/medicaid-ce/clauses/work-hours.ts` exporting `SOURCE` and `check(facts)`
   - `SOURCE` = `"SSA §1902(xx)(2)(A)(i)"`; pure function, never throws, returns all three statuses
   - Create co-located `engine/rules/medicaid-ce/clauses/work-hours.test.ts` with unit tests for
     `workHoursThisMonth >= 80` → MEETS, `< 80` → NEEDS_MORE, and `undefined` → NEEDS_MORE
   - _Requirements: 3.1, 3.28, 3.30_
 
-- [ ] 3. Implement `evaluate()` and the `medicaid-ce` rule pack assembler (single-clause scaffold)
+- [x] 3. Implement `evaluate()` and the `medicaid-ce` rule pack assembler (single-clause scaffold)
   - Create `engine/rules/medicaid-ce/index.ts` exporting `RulePack` metadata and `evaluate(facts, now?)`
   - Wire only the `work-hours` clause at this stage; all four evaluation passes are present but only
     `qualifying-activity` has an entry
@@ -43,7 +43,7 @@ must pass after every task.
   - Write `engine/rules/medicaid-ce/index.test.ts` with a smoke test: `evaluate({ workHoursThisMonth: 80 }).status === "MEETS"`
   - _Requirements: 3.27, 3.28, 3.29, 3.30_
 
-- [ ] 4. Implement the `fillForm()` stub returning an empty PDF for LA and NE
+- [x] 4. Implement the `fillForm()` stub returning an empty PDF for LA and NE
   - Create `engine/form/index.ts` exporting `fillForm(facts, state, templateBytes?)` returning
     `Promise<Uint8Array>`; install `pdf-lib` as a dependency
   - For this stub: load the template bytes if provided, otherwise create a new 1-page `PDFDocument`,
@@ -54,7 +54,7 @@ must pass after every task.
     `Uint8Array` without throwing
   - _Requirements: 4.1, 4.5, 4.6_
 
-- [ ] 5. Implement `getRoutes()` for Louisiana (static data module)
+- [x] 5. Implement `getRoutes()` for Louisiana (static data module)
   - Create `engine/routes/data.ts` with the full LA route array: online (mymedicaid.la.gov),
     email (MyMedicaid@la.gov), fax (1-877-523-2987), mail (P.O. Box 91283 Baton Rouge LA 70821-9278),
     in-person; each entry typed as `SubmissionRoute` with `method`, `label`, `detail`, and `icon`
@@ -65,7 +65,7 @@ must pass after every task.
     exactly 5 routes with the correct method values
   - _Requirements: 5.1, 5.3, 5.5_
 
-- [ ] 6. Implement `generateReminders()` and ICS serialization (pure, two events)
+- [x] 6. Implement `generateReminders()` and ICS serialization (pure, two events)
   - Create `engine/reminders/index.ts` exporting `generateReminders(deadline, renewalDate)`,
     `serializeICS(reminder)`, and `toICSFile(reminders)`
   - `generateReminders` accepts two `Date` arguments; produces exactly two `ICSReminder` objects with
@@ -78,7 +78,7 @@ must pass after every task.
     and that calling `generateReminders` twice with the same input returns deeply equal results
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.7_
 
-- [ ] 7. Implement the AIProvider interface and CloudflareWorkersAI adapter stub
+- [x] 7. Implement the AIProvider interface and CloudflareWorkersAI adapter stub
   - Create `engine/extractor/ai-provider.ts` exporting `AIProvider`, `AIImageRequest`,
     `AIMessagePart` interfaces exactly as in the design
   - Create `engine/extractor/workers-ai.ts` exporting `CloudflareWorkersAIProvider` implementing
@@ -89,7 +89,7 @@ must pass after every task.
     methods forward the prompt and return a string
   - _Requirements: 2.4, 2.5, 9.6_
 
-- [ ] 8. Implement the Pages Function (`functions/ai.ts`) and wire it to the AIProvider
+- [x] 8. Implement the Pages Function (`functions/ai.ts`) and wire it to the AIProvider
   - Create `apps/medicaid-work/functions/ai.ts` exporting `onRequestPost` as a Cloudflare Pages
     Function; interface `Env { AI: WorkersAiBinding; MODEL_ID: string }`
   - On POST: parse `{ task, imageBase64, mimeType }` from the JSON body; construct
@@ -100,7 +100,7 @@ must pass after every task.
   - Write a unit test with a mocked `env.AI` asserting the function routes correctly and returns `{ text }`
   - _Requirements: 1.3, 2.5, 9.6_
 
-- [ ] 9. Build the minimal single-page UI (end-to-end slice smoke screen)
+- [x] 9. Build the minimal single-page UI (end-to-end slice smoke screen)
   - Create `apps/medicaid-work/public/index.html` as a plain HTML page (no framework yet) with:
     a file `<input>` for notice upload, a "Check" button, and a `<div id="result">` area
   - Create `apps/medicaid-work/src/main.ts` that on button click: reads the file as base64, POSTs to
@@ -111,7 +111,7 @@ must pass after every task.
   - `vitest --run` must still pass (this task adds no new tests but must not break existing ones)
   - _Requirements: 1.8, 9.1_
 
-- [ ] 10. Checkpoint — end-to-end slice verification
+- [x] 10. Checkpoint — end-to-end slice verification
   - Ensure all tests pass with `vitest --run`
   - Confirm the banner renders at ≥ 320 px
   - Ask the user if they have any questions before continuing with the full rule pack

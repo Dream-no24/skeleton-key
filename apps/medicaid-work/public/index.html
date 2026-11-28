@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notice to Done — Medicaid</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: sans-serif; margin: 0; padding: 0; }
+    #banner {
+      position: sticky;
+      top: 0;
+      background: #c00;
+      color: #fff;
+      text-align: center;
+      padding: 8px;
+      font-weight: bold;
+      font-size: 14px;
+      z-index: 100;
+      min-width: 320px;
+    }
+    #main { padding: 16px; max-width: 600px; margin: 0 auto; }
+    #result { margin-top: 16px; padding: 12px; border: 1px solid #ccc; border-radius: 4px; display: none; }
+    button {
+      padding: 12px 24px;
+      font-size: 16px;
+      background: #0074d9;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:active { background: #005faa; }
+  </style>
+</head>
+<body>
+  <div id="banner">Not an official decision</div>
+  <div id="main">
+    <h1>Medicaid Work Requirement Check</h1>
+    <p>Upload your notice to get started.</p>
+    <input type="file" id="notice-file" accept="image/*">
+    <br><br>
+    <button id="check-btn">Check</button>
+    <div id="result"></div>
+  </div>
+  <script type="module" src="../src/main.js"></script>
+</body>
+</html>

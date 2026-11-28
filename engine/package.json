@@ -1,0 +1,19 @@
+{
+  "name": "@notice-to-done/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./types.ts",
+    "./types": "./types.ts",
+    "./rules/medicaid-ce": "./rules/medicaid-ce/index.ts",
+    "./form": "./form/index.ts",
+    "./routes": "./routes/index.ts",
+    "./reminders": "./reminders/index.ts",
+    "./extractor/ai-provider": "./extractor/ai-provider.ts",
+    "./extractor/workers-ai": "./extractor/workers-ai.ts"
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1"
+  }
+}

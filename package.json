@@ -1,0 +1,14 @@
+{
+  "name": "notice-to-done",
+  "private": true,
+  "workspaces": ["engine", "apps/medicaid-work", "mcp"],
+  "scripts": {
+    "test": "vitest --run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.8",
+    "typescript": "^5.7.2",
+    "fast-check": "^3.22.0"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "@notice-to-done/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@notice-to-done/engine": "*",
+    "@modelcontextprotocol/sdk": "^1.0.3"
+  }
+}

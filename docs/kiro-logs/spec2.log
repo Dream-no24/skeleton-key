@@ -1,0 +1,72 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] List Directory
+[tool] status: InProgress
+[tool] status: Completed
+Both prerequisite files exist. Let me read them before generating tasks.
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+Both documents are complete and thorough. Now generating tasks.md.
+[tool] Sub-agent: feature-requirements-first-workflow
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Failed: Read File
+[tool] status: Completed
+[tool] List Directory
+[tool] status: InProgress
+[tool] status: Completed
+[tool] List Directory
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: InProgress
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Failed: Replace in File
+[tool] Grep Search
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+All three spec documents are written and validated clean. Here's what was produced:
+
+**`requirements.md`** — 85 acceptance criteria in EARS format across 9 requirements: notice intake, proof extraction, the full Medicaid CE rule pack (activities A–G, 9 exclusions, 4 mandatory exceptions, 3 hardship options, verification-period rules), PDF form filling, per-state routes, .ics reminders, MCP server, property-based tests, and safety/compliance.
+
+**`design.md`** — Full architecture: monorepo layout, Mermaid data-flow diagram, TypeScript interfaces for every type (`Facts`, `ClauseResult`, `Decision`, `RulePack`, `AIProvider`, `NoticeExplanation`, `SubmissionRoute`, `ICSReminder`, coordinate maps), `evaluate()` pseudocode with group-ordering logic, LA text-overlay and NE declaration strategies, MCP tool schemas, CSP header, Sample_Mode gate design, and 9 correctness properties with their fast-check arbitrary shapes.
+
+**`tasks.md`** — 52 tasks in 8 milestones, topologically ordered:
+
+| Milestone | Tasks | Delivers |
+|-----------|-------|----------|
+| 1 | 1–10 | End-to-end slice: types → 1 clause → evaluate() → PDF stub → routes → reminders → AIProvider → Pages Function → HTML page with banner. `vitest --run` passes. |
+| 2 | 11–22 | Full 30-requirement rule pack (all clause groups, ordering integration) |
+| 3 | 23–26 | Extractor: notice + proof parsing with prompt templates |
+| 4 | 27–30 | Full form filler: LA coordinate overlay + NE declaration |
+| 5 | 31 | Nebraska routes |
+| 6 | 32–36 | MCP server with all 3 tools and argument validation |
+| 7 | 37–42 | App UI polish, Sample_Mode gate, navigation warning, CSP, bundle-size gate, secret scan CI |
+| 8 | 43–52 | Property-based tests, one task per design property (Properties 1–9) + final green-suite checkpoint |

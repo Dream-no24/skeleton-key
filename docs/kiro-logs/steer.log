@@ -1,0 +1,35 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+Now I'll create the `.kiro/steering/` directory and all four files:
+[tool] Create steering directory
+[denied] tool permission approval is not supported in non-interactive mode. Use --trust-tools=run_command to auto-approve this tool, or --trust-all-tools to auto-approve every tool.
+[tool] status: Failed: Create steering directory
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+I'll create the remaining two steering files now.
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+Now I'll create the final steering file — the rules-authoring guide with the `fileMatch` inclusion:
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+All four steering files are in place. Let me verify the directory:
+[tool] List steering files to verify
+[denied] tool permission approval is not supported in non-interactive mode. Use --trust-tools=run_command to auto-approve this tool, or --trust-all-tools to auto-approve every tool.
+[tool] status: Failed: List steering files to verify
+All four steering files are created:
+
+- `product.md` — purpose, users, and the five principles (plain language, rules engine decides, never submit, always cite, not-an-official-decision banner, sample-only demo)
+- `tech.md` — TypeScript strict, Cloudflare Pages + Functions, Workers AI via swappable adapter, pdf-lib, Vitest + fast-check, MCP via SDK, no secrets in repo
+- `structure.md` — monorepo layout with `engine/`, `apps/medicaid-work/`, `apps/snap-abawd/`, `mcp/`, `docs/`; key constraints on engine independence, pure rule packs, Facts boundary, single Pages Function per app
+- `rules-authoring.md` — `fileMatch: engine/rules/**` inclusion, `SOURCE` constant pattern, `check(facts)` pure function shape, citation rules, fast-check property test template, pre-commit checklist
