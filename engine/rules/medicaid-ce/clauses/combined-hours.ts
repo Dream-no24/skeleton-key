@@ -1,7 +1,7 @@
 import type { Facts, ClauseResult } from "../../types.js";
 
-/** SSA §1902(xx)(2)(A)(v) — any combination of qualifying activities totaling ≥ 80 hours */
-export const SOURCE = "SSA §1902(xx)(2)(A)(v)";
+/** SSA §1902(xx)(2)(E) — any combination of qualifying activities totaling ≥ 80 hours */
+export const SOURCE = "SSA §1902(xx)(2)(E); CMS CIB 2025-12-08 p.5";
 
 export function check(facts: Facts): ClauseResult {
   if (facts.combinedQualifyingHoursThisMonth === undefined) {

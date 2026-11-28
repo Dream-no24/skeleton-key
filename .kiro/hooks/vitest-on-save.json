@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run vitest on engine/apps save",
+      "trigger": "PostFileSave",
+      "description": "Run the full test suite on every engine or app TypeScript save.",
+      "matcher": "(engine|apps)/.*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && npx vitest run 2>&1 | tail -8",
+        "timeout": 120
+      }
+    }
+  ]
+}

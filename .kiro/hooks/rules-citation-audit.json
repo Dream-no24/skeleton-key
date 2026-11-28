@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Rules file citation audit",
+      "trigger": "PostFileSave",
+      "description": "When a rule clause file is saved, audit its SOURCE against the citation map and confirm a fast-check property test exists.",
+      "matcher": "engine/rules/.*\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "A file under engine/rules/ was just saved. Do the following:\n1. Read the file that was saved.\n2. Open docs/rules-source.md and find the Citation map table at the bottom.\n3. Check that the SOURCE constant in the saved file matches one of the exact strings in the Citation map table's 'SOURCE string' column. If it does not match, report the mismatch and suggest the correct string.\n4. Check that the co-located .test.ts file (same name, .test.ts extension) contains at least one `fc.assert(fc.property(...))` call (a fast-check property test). If it is missing, report that it needs a property test.\nReport findings concisely. Do not modify files unless asked."
+      }
+    }
+  ]
+}

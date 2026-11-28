@@ -1,8 +1,8 @@
 import type { Facts, ClauseResult } from "../../types.js";
 
-/** SSA §1902(xx)(3)(F) — compliant with TANF work requirements, or SNAP household member
+/** SSA §1902(xx)(9)(A)(ii), exclusion 6 of 9 — compliant with TANF work requirements, or SNAP household member
  *  who is not exempt from the SNAP work requirement */
-export const SOURCE = "SSA §1902(xx)(3)(F)";
+export const SOURCE = "SSA §1902(xx)(9)(A)(ii), exclusion 6 of 9 in CMS CIB 2025-12-08 pp.5-6";
 
 export function check(facts: Facts): ClauseResult {
   // Path 1: TANF compliance.

@@ -1,7 +1,7 @@
 import type { Facts, ClauseResult } from "../../types.js";
 
-/** SSA §1902(xx)(3)(B) — American Indian / Alaska Native is excluded */
-export const SOURCE = "SSA §1902(xx)(3)(B)";
+/** SSA §1902(xx)(9)(A)(ii), exclusion 2 of 9 — American Indian / Alaska Native is excluded */
+export const SOURCE = "SSA §1902(xx)(9)(A)(ii), exclusion 2 of 9 in CMS CIB 2025-12-08 pp.5-6";
 
 export function check(facts: Facts): ClauseResult {
   if (facts.isAmericanIndianOrAlaskaNative === undefined) {

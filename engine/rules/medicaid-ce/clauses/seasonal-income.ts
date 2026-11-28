@@ -1,8 +1,8 @@
 import type { Facts, ClauseResult } from "../../types.js";
 
-/** SSA §1902(xx)(2)(A)(vii) — seasonal worker whose 6-month average monthly income
+/** SSA §1902(xx)(2)(G) — seasonal worker whose 6-month average monthly income
  *  is at or above the federal minimum wage × 80 hours ($580) */
-export const SOURCE = "SSA §1902(xx)(2)(A)(vii)";
+export const SOURCE = "SSA §1902(xx)(2)(G); CMS CIB 2025-12-08 p.5";
 
 export function check(facts: Facts): ClauseResult {
   if (facts.isSeasonalWorker === undefined) {

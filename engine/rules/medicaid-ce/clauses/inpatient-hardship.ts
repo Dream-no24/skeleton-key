@@ -1,8 +1,8 @@
 import type { Facts, ClauseResult } from "../../types.js";
 
-/** SSA §1902(xx)(4)(A) — inpatient, nursing facility, ICF, or psychiatric facility care
+/** SSA §1902(xx)(3) (state option) — inpatient, nursing facility, ICF, or psychiatric facility care
  *  on request — state option */
-export const SOURCE = "SSA §1902(xx)(4)(A)";
+export const SOURCE = "SSA §1902(xx)(3) (state option); CMS CIB 2025-12-08 pp.6-7";
 
 export function check(facts: Facts): ClauseResult {
   if (

@@ -37,8 +37,8 @@ Every clause file must export:
 
 import type { Facts, ClauseResult } from "../../types.js";
 
-/** SSA §1902(xx)(2)(A)(i) — work ≥ 80 hours in the month */
-export const SOURCE = "SSA §1902(xx)(2)(A)(i)";
+/** SSA §1902(xx)(2)(A) — work ≥ 80 hours in the month */
+export const SOURCE = "SSA §1902(xx)(2)(A); CMS CIB 2025-12-08 p.4";
 
 export function check(facts: Facts): ClauseResult {
   if (facts.workHoursThisMonth === undefined) {
@@ -53,9 +53,22 @@ export function check(facts: Facts): ClauseResult {
 
 ## Source citation rules
 
-- `SOURCE` must be the **primary legal citation**: statute + section + subsection.
-- For CMS/USDA implementing guidance, add the guidance as a secondary comment, not as `SOURCE`.
-- Do not paraphrase the citation. Copy it exactly from `docs/rules-source.md` or the source document.
+- `SOURCE` must be copied **verbatim** from the **Citation map** table at the bottom of
+  `docs/rules-source.md`. Do not invent sub-paragraph letters or paraphrase.
+- Choose the row whose "Rule" column matches the clause you are encoding:
+  - Qualifying activities A–G use the rows "Qualifying A work ≥80h" through "Qualifying G …".
+  - Specified exclusions use "Exclusion n (n = 1..9 …)" with the correct n from the
+    numbered list in `docs/rules-source.md` (foster-youth=1, AIAN=2, caretaker=3, veteran=4,
+    medically-fragile=5, tanf-snap=6, drug-treatment=7, public-inmate=8, pregnant-postpartum=9).
+  - Mandatory exceptions (under-19, Medicare, categorically-needy, prior-inmate) all use
+    the "Mandatory exceptions" row.
+  - Optional short-term hardships (inpatient, disaster/unemployment, medical travel) all use
+    the "Optional short-term hardship" row.
+  - Verification-window clauses use "Application look-back" or "Renewal" as appropriate.
+- Because some rows share one SOURCE string (e.g., all mandatory exceptions), tests that
+  distinguish clauses within the same group must use `reason` text, not `source`.
+- For CMS/USDA implementing guidance references already embedded in the SOURCE string, do not
+  repeat them in a separate JSDoc comment. Keep the JSDoc description brief.
 - Every `ClauseResult` returned to the caller must include `source: SOURCE`.
 
 ## Property-based tests with fast-check
@@ -104,7 +117,7 @@ describe("work-hours clause", () => {
 
 ## Checklist before committing a new clause
 
-- [ ] `SOURCE` matches the exact citation in `docs/rules-source.md`
+- [ ] `SOURCE` is copied verbatim from the **Citation map** table in `docs/rules-source.md`
 - [ ] Function is pure — no imports with side effects, no `Date.now()`, no `Math.random()`
 - [ ] All three status values are reachable (or document why a status is structurally impossible)
 - [ ] Co-located `.test.ts` has unit tests for every branch and at least one property test

@@ -1,7 +1,7 @@
 import type { Facts, ClauseResult } from "../../../types.js";
 
-/** SSA §1902(xx)(2)(A)(i) — work ≥ 80 hours in the month */
-export const SOURCE = "SSA §1902(xx)(2)(A)(i)";
+/** SSA §1902(xx)(2)(A) — work ≥ 80 hours in the month */
+export const SOURCE = "SSA §1902(xx)(2)(A); CMS CIB 2025-12-08 p.4";
 
 export function check(facts: Facts): ClauseResult {
   if (facts.workHoursThisMonth === undefined) {

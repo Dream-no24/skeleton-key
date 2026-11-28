@@ -1,7 +1,7 @@
 import type { Facts, ClauseResult } from "../../types.js";
 
-/** SSA §1902(xx)(3)(G) — participant in a drug/alcohol treatment and rehabilitation program */
-export const SOURCE = "SSA §1902(xx)(3)(G)";
+/** SSA §1902(xx)(9)(A)(ii), exclusion 7 of 9 — participant in a drug/alcohol treatment and rehabilitation program */
+export const SOURCE = "SSA §1902(xx)(9)(A)(ii), exclusion 7 of 9 in CMS CIB 2025-12-08 pp.5-6";
 
 export function check(facts: Facts): ClauseResult {
   if (facts.isInDrugAlcoholTreatment === undefined) {

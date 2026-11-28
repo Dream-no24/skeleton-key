@@ -1,7 +1,7 @@
 import type { Facts, ClauseResult } from "../../types.js";
 
-/** SSA §1902(xx)(1)(D) — was an inmate in the 3 months before the current month */
-export const SOURCE = "SSA §1902(xx)(1)(D)";
+/** SSA §1902(xx)(3) — was an inmate in the 3 months before the current month */
+export const SOURCE = "SSA §1902(xx)(3); CMS CIB 2025-12-08 p.6";
 
 export function check(facts: Facts): ClauseResult {
   if (facts.wasInmateInPriorThreeMonths === undefined) {

@@ -1,7 +1,7 @@
 import type { Facts, ClauseResult } from "../../types.js";
 
-/** SSA §1902(xx)(3)(H) — inmate of a public institution */
-export const SOURCE = "SSA §1902(xx)(3)(H)";
+/** SSA §1902(xx)(9)(A)(ii), exclusion 8 of 9 — inmate of a public institution */
+export const SOURCE = "SSA §1902(xx)(9)(A)(ii), exclusion 8 of 9 in CMS CIB 2025-12-08 pp.5-6";
 
 export function check(facts: Facts): ClauseResult {
   if (facts.isInmateOfPublicInstitution === undefined) {

@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Rules-source staleness check",
+      "trigger": "PostFileSave",
+      "description": "When docs/rules-source.md is saved, list rule files whose citations or thresholds may now be stale.",
+      "matcher": "docs/rules-source\\.md$",
+      "action": {
+        "type": "agent",
+        "prompt": "docs/rules-source.md was just saved. Its Citation map table or threshold values may have changed.\n1. Read the updated docs/rules-source.md, focusing on the Citation map table and any numeric thresholds (e.g. 80 hours, $580, age limits).\n2. List every file under engine/rules/**/*.ts whose SOURCE constant or encoded threshold (e.g. >= 80, >= 580) may now be inconsistent with the updated document.\n3. For each file, state what may be stale and what the new value should be according to the updated Citation map.\nDo not modify files. Report findings only."
+      }
+    }
+  ]
+}

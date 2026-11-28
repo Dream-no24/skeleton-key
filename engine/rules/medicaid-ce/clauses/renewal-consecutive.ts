@@ -1,12 +1,12 @@
 import type { Facts, ClauseResult } from "../../types.js";
 
-/** SSA §1902(xx)(5)(B) — at renewal, at least 1 month in the period, consecutive or not;
+/** SSA §1902(xx)(1)(B) and (4) — at renewal, at least 1 month in the period, consecutive or not;
  *  the state may NOT dictate which months. Renewal is every 6 months for most expansion
  *  adults from 2027-01-01.
  *
  *  Note: EXEMPT is structurally impossible for this clause. It evaluates the lawfulness of
  *  the state's renewal verification demand; it can never exempt a person. */
-export const SOURCE = "SSA §1902(xx)(5)(B)";
+export const SOURCE = "SSA §1902(xx)(1)(B) and (4); CMS CIB 2025-12-08 p.7";
 
 export function check(facts: Facts): ClauseResult {
   if (facts.verificationType === undefined) {

@@ -1,8 +1,8 @@
 import type { Facts, ClauseResult } from "../../types.js";
 
-/** SSA §1902(xx)(4)(B) — county with a federal disaster declaration or high unemployment rate
+/** SSA §1902(xx)(3) (state option) — county with a federal disaster declaration or high unemployment rate
  *  (≥ lesser of 8% or 1.5× the national rate) — state option, automatic (no request needed) */
-export const SOURCE = "SSA §1902(xx)(4)(B)";
+export const SOURCE = "SSA §1902(xx)(3) (state option); CMS CIB 2025-12-08 pp.6-7";
 
 export function check(facts: Facts): ClauseResult {
   if (facts.countyHasDisasterDeclarationOrHighUnemployment === undefined) {

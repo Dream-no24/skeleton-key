@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "UI banner and plain-language check",
+      "trigger": "PostFileSave",
+      "description": "When a UI file or HTML file is saved, verify the required banners and plain-language warnings are present.",
+      "matcher": "(apps/[^/]+/ui/.*|.*\\.html)$",
+      "action": {
+        "type": "agent",
+        "prompt": "A UI or HTML file was just saved. Check the following:\n1. Is the 'Not an official decision' banner present? It must appear persistently on every results screen. If missing, report it.\n2. Is the 'Do not upload real documents' warning present wherever a camera or file input appears? If missing, report it.\n3. Is the user-facing text written at roughly a 6th-grade reading level — short sentences, everyday words, no legalese? Flag any phrases that are too complex or legalistic.\nReport findings concisely. Do not modify files unless asked."
+      }
+    }
+  ]
+}

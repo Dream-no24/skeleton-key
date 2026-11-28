@@ -1,7 +1,7 @@
 import type { Facts, ClauseResult } from "../../types.js";
 
-/** SSA §1902(xx)(3)(E) — medically frail / special medical needs is excluded */
-export const SOURCE = "SSA §1902(xx)(3)(E)";
+/** SSA §1902(xx)(9)(A)(ii), exclusion 5 of 9 — medically frail / special medical needs is excluded */
+export const SOURCE = "SSA §1902(xx)(9)(A)(ii), exclusion 5 of 9 in CMS CIB 2025-12-08 pp.5-6";
 
 export function check(facts: Facts): ClauseResult {
   if (facts.isMedicallyFragile === undefined) {

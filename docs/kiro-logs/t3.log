@@ -1,0 +1,277 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Tool Load
+[tool] status: Completed
+[tool] Explore workspace structure
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] List all non-node_modules files
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] List project files excluding node_modules and git
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+Now let me read all the clause files and their tests to understand current SOURCE strings:
+[tool] Find all files with SOURCE constants
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+Now let me read all the SOURCE constants across the clause files in bulk:
+[tool] Extract all SOURCE constants from clause files
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Extract all SOURCE references in test files
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now I have a clear picture. The tests use `SOURCE` by reference (they import and test `result.source).toBe(SOURCE)`), so they are self-consistent — they won't break from a SOURCE change. But I need to check if any test has a **hardcoded string literal** asserting the old value. Let me verify:
+[tool] Check for hardcoded citation strings in tests
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check index.ts for hardcoded citations
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Good — no hardcoded citation literals in test files (they all use `SOURCE` by reference). Now let me map the current SOURCE values to the correct citation-map strings.
+
+From the citation map:
+- **Qualifying clauses** (A-G) → `SSA §1902(xx)(2)(A/B/C/D/E/F/G); CMS CIB 2025-12-08 p.X`
+- **Exclusions 1-9** → `SSA §1902(xx)(9)(A)(ii), exclusion N of 9 in CMS CIB 2025-12-08 pp.5-6`
+- **Mandatory exceptions** (under-19, medicare, categorically-needy, prior-inmate) → `SSA §1902(xx)(3); CMS CIB 2025-12-08 p.6`
+- **Optional hardships** (inpatient, disaster, medical-travel) → `SSA §1902(xx)(3) (state option); CMS CIB 2025-12-08 pp.6-7`
+- **Application window** → `SSA §1902(xx)(1)(A); CMS CIB 2025-12-08 p.7`
+- **Renewal** → `SSA §1902(xx)(1)(B) and (4); CMS CIB 2025-12-08 p.7`
+
+Let me read a few key clause files to understand the exclusion numbers so I can assign the right `exclusion N of 9`:
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+Now I have everything I need. Let me map each clause to its correct citation-map entry. The key insight from `rules-source.md` is:
+
+- Exclusions 1-9 are listed in order: (1) foster-youth, (2) AIAN, (3) caretaker, (4) veteran, (5) medically-fragile, (6) tanf-snap, (7) drug-treatment, (8) public-inmate, (9) pregnant-postpartum
+- Mandatory exceptions share `SSA §1902(xx)(3); CMS CIB 2025-12-08 p.6`
+- Optional hardships share `SSA §1902(xx)(3) (state option); CMS CIB 2025-12-08 pp.6-7`
+
+Let me also check the existing `rules-authoring.md` steering file and read the remaining relevant clause files before making all changes:
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+Now I have a complete picture. Let me compile the full mapping from current → correct SOURCE strings:
+
+**Citation map analysis:**
+- `work-hours`: `§1902(xx)(2)(A)(i)` → `SSA §1902(xx)(2)(A); CMS CIB 2025-12-08 p.4` (qualifying A)
+- `community-service`: `§1902(xx)(2)(A)(ii)` → `SSA §1902(xx)(2)(B); CMS CIB 2025-12-08 p.4` (qualifying B)
+- `work-program`: `§1902(xx)(2)(A)(iii)` → `SSA §1902(xx)(2)(C); CMS CIB 2025-12-08 p.4` (qualifying C)
+- `education-half-time`: `§1902(xx)(2)(A)(iv)` → `SSA §1902(xx)(2)(D); CMS CIB 2025-12-08 p.5` (qualifying D)
+- `combined-hours`: `§1902(xx)(2)(A)(v)` → `SSA §1902(xx)(2)(E); CMS CIB 2025-12-08 p.5` (qualifying E)
+- `income-580`: `§1902(xx)(2)(A)(vi)` → `SSA §1902(xx)(2)(F); CMS CIB 2025-12-08 p.5` (qualifying F)
+- `seasonal-income`: `§1902(xx)(2)(A)(vii)` → `SSA §1902(xx)(2)(G); CMS CIB 2025-12-08 p.5` (qualifying G)
+- `age-under-19`: `§1902(xx)(1)(A)` → `SSA §1902(xx)(3); CMS CIB 2025-12-08 p.6` (mandatory exception)
+- `medicare`: `§1902(xx)(1)(B)` → `SSA §1902(xx)(3); CMS CIB 2025-12-08 p.6`
+- `categorically-needy`: `§1902(xx)(1)(C)` → `SSA §1902(xx)(3); CMS CIB 2025-12-08 p.6`
+- `prior-inmate`: `§1902(xx)(1)(D)` → `SSA §1902(xx)(3); CMS CIB 2025-12-08 p.6`
+- Exclusions (exclusion n of 9): foster-youth=1, aian=2, caretaker=3, veteran=4, medically-fragile=5, tanf-snap=6, drug-treatment=7, public-inmate=8, pregnant-postpartum=9
+- `inpatient-hardship`, `disaster-unemployment`, `medical-travel` → `SSA §1902(xx)(3) (state option); CMS CIB 2025-12-08 pp.6-7`
+- `application-window`: `§1902(xx)(5)(A)` → `SSA §1902(xx)(1)(A); CMS CIB 2025-12-08 p.7`
+- `renewal-consecutive`: `§1902(xx)(5)(B)` → `SSA §1902(xx)(1)(B) and (4); CMS CIB 2025-12-08 p.7`
+
+Now let me also read the remaining clause files and check the hook format documentation:
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+Now I have everything. Let me look up the hook format via Kiro docs:
+[tool] Tool Load
+[tool] status: Completed
+I have everything I need. Let me start making the changes.
+
+## 1. Citation audit — update SOURCE strings
+
+I'll use `sed` in batch to rewrite all SOURCE constants to their citation-map values:
+[tool] Update qualifying clause SOURCE strings
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Update mandatory exception SOURCE strings
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now the exclusions (using exclusion n of 9), hardships, application-window, and renewal:
+[tool] Update exclusion, hardship, verification SOURCE strings
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+All SOURCE constants updated. Now update the doc comments above each SOURCE that still cite the invented sub-paragraph letters:
+[tool] List remaining old citations in comments
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Update doc comments to correct citations
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+All 25 files updated. Now run tests to see baseline (tests use `SOURCE` by reference so they'll automatically test the new strings):
+[tool] Run full test suite
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Run full test suite
+As expected — `index.test.ts` has hardcoded old citation strings. Let me read and update it:
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+Now update the hardcoded old strings in `index.test.ts` to the new citation-map values:
+[tool] Rewrite hardcoded citations in index.test.ts
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now fix the comments in the test that reference old citations (they don't cause failures but should be consistent):
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Failed: Replace in File
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run index.test.ts to verify fixes
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The order test is meaningless now because both mandatory-exception clauses share the same SOURCE string. I need to differentiate them by reason instead. Let me look at how reasons distinguish age-under-19 from prior-inmate:
+[tool] View order test section
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+The registry-order test was testing ordering by SOURCE, but now all mandatory exceptions share the same SOURCE. The intent is to verify that age-under-19 fires before prior-inmate. I'll fix the test to track ordering by `reason` text content instead, which is unique per clause:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Also fix the two tests that test `isInmateOfPublicInstitution (group 2)` and `wasInmateInPriorThreeMonths (group 1)` — they still use the old test logic that relied on the two clauses having different SOURCE strings. Now both share `SSA §1902(xx)(3); CMS CIB 2025-12-08 p.6` and public-inmate shares `exclusion 8 of 9`. Let me check the full current state of those tests:
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+The `isInmateOfPublicInstitution (group 2) is EXEMPT` test has a problem: it uses `results.find((r) => r.source === "SSA §1902(xx)(3); CMS CIB 2025-12-08 p.6")` to find the prior-inmate result, but now multiple mandatory-exception clauses share that SOURCE. The `find` will return the first one (age-under-19), not necessarily prior-inmate. Let me fix these tests to identify clauses by reason text instead:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Re-run index tests
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+All 23 pass. Now run the full suite:
+[tool] Full test suite green check
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+178/178 green. Now update the steering file and add the citation-map rule:
+
+## 2. Update `rules-authoring.md` steering
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Also update the checklist and the example in the steering file, and fix the stale `SOURCE = "SSA §1902(xx)(2)(A)(i)"` in the code examples:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Update the checklist line too:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+## 3. Create the four Kiro hooks
+[tool] Create Hook
+[tool] status: Completed
+[tool] Create Hook
+[tool] status: Completed
+[tool] Create Hook
+[tool] status: Completed
+[tool] Create Hook
+[tool] status: Completed
+Final green-run confirmation:
+[tool] Final full test run
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+31 test files, 178 tests, all green.
+
+---
+
+Here's a summary of everything done:
+
+**Job 1 — Citation audit**
+
+25 clause files had invented sub-paragraph letters (`(A)(i)`, `(A)(ii)`, `(1)(A)`, `(3)(A)`…). Every `SOURCE` constant and its JSDoc comment was replaced with the verbatim string from the Citation map table in `docs/rules-source.md`:
+
+| Group | Old pattern | New SOURCE |
+|---|---|---|
+| Qualifying A–G | `§1902(xx)(2)(A)(i)` … `(vii)` | `SSA §1902(xx)(2)(A/B/C/D/E/F/G); CMS CIB 2025-12-08 p.4/5` |
+| Mandatory exceptions | `§1902(xx)(1)(A/B/C/D)` | `SSA §1902(xx)(3); CMS CIB 2025-12-08 p.6` |
+| Exclusions 1–9 | `§1902(xx)(3)(A)` … `(I)` | `SSA §1902(xx)(9)(A)(ii), exclusion N of 9 in CMS CIB 2025-12-08 pp.5-6` |
+| Optional hardships | `§1902(xx)(4)(A/B/C)` | `SSA §1902(xx)(3) (state option); CMS CIB 2025-12-08 pp.6-7` |
+| Application window | `§1902(xx)(5)(A)` | `SSA §1902(xx)(1)(A); CMS CIB 2025-12-08 p.7` |
+| Renewal | `§1902(xx)(5)(B)` | `SSA §1902(xx)(1)(B) and (4); CMS CIB 2025-12-08 p.7` |
+
+`index.test.ts` had 11 hardcoded old strings; all were updated. Two tests that relied on distinct SOURCE strings to distinguish mandatory-exception clauses were rewritten to use `reason` text (which is unique per clause), since all four mandatory exceptions now share one SOURCE row.
+
+**Steering file** — `.kiro/steering/rules-authoring.md` SOURCE section replaced with an explicit "copy verbatim from the Citation map table" rule, with a mapping of exclusion numbers, and a note that groups sharing a SOURCE must be distinguished by reason text in tests.
+
+**Job 2 — Four hooks created in `.kiro/hooks/`**
+
+| File | Trigger | Matcher | Action |
+|---|---|---|---|
+| `rules-citation-audit.json` | `PostFileSave` | `engine/rules/.*\.ts$` | agent — audits SOURCE against citation map, checks for property test |
+| `vitest-on-save.json` | `PostFileSave` | `(engine\|apps)/.*\.ts$` | command — `npx vitest run` |
+| `rules-source-staleness.json` | `PostFileSave` | `docs/rules-source\.md$` | agent — lists rule files whose citations or thresholds may be stale |
+| `ui-banner-check.json` | `PostFileSave` | `(apps/[^/]+/ui/.*\|.*\.html)$` | agent — checks "Not an official decision" banner, "Do not upload real documents" warning, and plain-language level |

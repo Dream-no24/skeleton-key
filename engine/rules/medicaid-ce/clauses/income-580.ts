@@ -1,8 +1,8 @@
 import type { Facts, ClauseResult } from "../../types.js";
 
-/** SSA §1902(xx)(2)(A)(vi) — monthly income at or above the federal minimum wage × 80 hours
+/** SSA §1902(xx)(2)(F) — monthly income at or above the federal minimum wage × 80 hours
  *  (federal minimum wage threshold: $7.25 × 80 hours = $580) */
-export const SOURCE = "SSA §1902(xx)(2)(A)(vi)";
+export const SOURCE = "SSA §1902(xx)(2)(F); CMS CIB 2025-12-08 p.5";
 
 export function check(facts: Facts): ClauseResult {
   if (facts.monthlyIncome === undefined) {

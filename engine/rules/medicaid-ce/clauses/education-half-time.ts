@@ -1,7 +1,7 @@
 import type { Facts, ClauseResult } from "../../types.js";
 
-/** SSA §1902(xx)(2)(A)(iv) — enrolled in an educational program at least half-time */
-export const SOURCE = "SSA §1902(xx)(2)(A)(iv)";
+/** SSA §1902(xx)(2)(D) — enrolled in an educational program at least half-time */
+export const SOURCE = "SSA §1902(xx)(2)(D); CMS CIB 2025-12-08 p.5";
 
 export function check(facts: Facts): ClauseResult {
   if (facts.educationEnrolledHalfTime === undefined) {

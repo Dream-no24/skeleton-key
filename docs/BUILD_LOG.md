@@ -5,3 +5,4 @@
 - 2026-11-29: author fixed the frontmatter of rules-authoring.md to Kiro's documented `inclusion: fileMatch` + `fileMatchPattern` format.
 - 2026-11-29: samples/*.png (fictional, watermarked SAMPLE notice and pay stubs) made by the author as demo fixtures.
 - 2026-11-29 02:47-03:05: Kiro CLI executed spec tasks 1-10 (monorepo, work-hours clause, evaluate, fillForm stub, LA routes, ICS reminders, AI provider adapter, Pages Function, minimal UI). Raw logs in docs/kiro-logs/.
+- 2026-11-29 03:00-03:12: Kiro executed tasks 11-22 (full rule pack, 25 clauses). Kiro had invented sub-paragraph letters in citations; the author added a verified citation map (docs/rules-source.md) and Kiro rewrote all SOURCE strings, updated steering, and created 4 hooks (.kiro/hooks).

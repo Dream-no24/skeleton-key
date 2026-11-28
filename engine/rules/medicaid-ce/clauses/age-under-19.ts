@@ -1,7 +1,7 @@
 import type { Facts, ClauseResult } from "../../types.js";
 
-/** SSA §1902(xx)(1)(A) — under age 19 is exempt from community engagement */
-export const SOURCE = "SSA §1902(xx)(1)(A)";
+/** SSA §1902(xx)(3) — under age 19 is exempt from community engagement */
+export const SOURCE = "SSA §1902(xx)(3); CMS CIB 2025-12-08 p.6";
 
 export function check(facts: Facts): ClauseResult {
   if (facts.ageYears === undefined) {

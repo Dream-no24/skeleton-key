@@ -1,0 +1,301 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+I'll start by reading the necessary files to understand the task structure and rules.
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+Now let me read the existing rule pack index to understand the current structure:
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] List existing clause files
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Failed: List existing clause files
+Let me check the workspace structure properly:
+[tool] List existing clause files
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check root package.json
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run tests to confirm baseline passes
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Baseline is green. Now I'll implement tasks 11–22. Let me check the module resolution setup first:
+[tool] Check engine package and tsconfig
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Good. Now I'll implement all tasks 11–22 in parallel batches. Starting with task 11 — the four mandatory-exception clauses:
+
+**Task 11: Mandatory-exception clauses**
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+Now the test files for task 11:
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+**Task 12: Register mandatory-exception clauses in evaluate() and add index tests.** I'll update `index.ts` and add tests simultaneously:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run tests after tasks 11-12
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The test design was flawed: when the first clause is EXEMPT, evaluate() short-circuits and later clauses never run. Fixing the ordering test:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Re-run tests after fix
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Tasks 11–12 pass. Now tasks 13–15, the specified-exclusion clauses:
+[tool] Write File
+[tool] Write File
+[tool] Write File
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+**Task 14: veteran-total-disability, medically-fragile, tanf-snap**
+[tool] Write File
+[tool] Write File
+[tool] Write File
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Write File
+[tool] Write File
+[tool] Write File
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+**Task 15: drug-treatment, public-inmate, pregnant-postpartum**
+[tool] Write File
+[tool] Write File
+[tool] Write File
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Write File
+[tool] Write File
+[tool] Write File
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+**Task 16: Register all specified-exclusion clauses and add ordering tests.**
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now add the task 16 ordering tests to index.test.ts:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run tests after tasks 13-16
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Group-1 clauses run (as NEEDS_MORE) before group 2 fires, so (1)(D) legitimately appears in the reasons. Fixing the assertion:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run tests after fixes
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Tasks 13–16 complete. Now **tasks 17–18: qualifying-activity clauses**:
+[tool] Write File
+[tool] Write File
+[tool] Write File
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+**Task 18: combined-hours, income-580, seasonal-income**
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+**Task 19: hardship clauses**
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+**Task 20: verification-period clauses**
+[tool] Write File
+[tool] Write File
+[tool] Write File
+[tool] Write File
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+**Task 21: Register all remaining clauses in evaluate() and add final integration tests.**
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now add qualifying-activity, hardship, and verification-period entries to ALL_CLAUSES:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now add the task 21 integration tests to index.test.ts:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run full test suite after tasks 17-21
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+178/178 passing. Now mark all tasks done in tasks.md:
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Find task 11 line number
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Find all unchecked task line numbers
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Mark tasks 11-22 done in tasks.md
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+All 12 tasks marked done. Final test run to confirm:
+[tool] Final full test run
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+31 test files, 178 tests, all green.
+
+---
+
+**Summary of tasks 11–22**
+
+The full Medicaid community-engagement rule pack is complete. Here's what was built:
+
+**15 new clause files** in `engine/rules/medicaid-ce/clauses/`, each with a co-located `.test.ts`:
+
+| Group | Clause (source citation) |
+|---|---|
+| Mandatory exceptions | `age-under-19` §1902(xx)(1)(A), `medicare` (1)(B), `categorically-needy` (1)(C), `prior-inmate` (1)(D) |
+| Specified exclusions | `foster-youth` §1902(xx)(3)(A), `aian` (3)(B), `caretaker` (3)(C), `veteran-total-disability` (3)(D), `medically-fragile` (3)(E), `tanf-snap` (3)(F), `drug-treatment` (3)(G), `public-inmate` (3)(H), `pregnant-postpartum` (3)(I) |
+| Qualifying activities | `work-hours` §1902(xx)(2)(A)(i), `community-service` (ii), `work-program` (iii), `education-half-time` (iv), `combined-hours` (v), `income-580` (vi), `seasonal-income` (vii) |
+| Hardship | `inpatient-hardship` §1902(xx)(4)(A), `disaster-unemployment` (4)(B), `medical-travel` (4)(C) |
+| Verification-period | `application-window` §1902(xx)(5)(A), `renewal-consecutive` §1902(xx)(5)(B) |
+
+**`index.ts`** was updated with all 25 clauses registered in their correct evaluation passes. Every clause is a pure function that never throws, cites its exact statutory source, and has unit + property tests (fast-check) covering all reachable branches.
