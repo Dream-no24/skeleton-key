@@ -58,3 +58,8 @@ Verified against CMS Informational Bulletin 2025-12-08 ("CIB"). Do NOT invent de
 | Application look-back (1 month, up to 3 consecutive) | SSA §1902(xx)(1)(A); CMS CIB 2025-12-08 p.7 |
 | Renewal (≥1 month in period, consecutive or not) | SSA §1902(xx)(1)(B) and (4); CMS CIB 2025-12-08 p.7 |
 | State must first use reliable information | SSA §1902(xx)(5); CMS CIB 2025-12-08 p.8 |
+
+## Contact data (verified 2026-11-29; never invent contact data)
+Nebraska Medicaid: online iserve.nebraska.gov (or QR on notice); email DHHS.ANDICenter@nebraska.gov; fax (402) 742-2351;
+mail: Medicaid, Nebraska DHHS Document Imaging Center, P.O. Box 2992, Omaha, NE 68103-2992; phone (855) 632-7633 (Mon-Fri 8-5);
+local offices list at accessnebraska.ne.gov. Source: dhhs.ne.gov/Pages/Medicaid-Contact-Us.aspx, ACCESSNebraska-Contact-Us.aspx.

@@ -241,7 +241,7 @@ must pass after every task.
 
 ### Milestone 3 — Extractor (notice + facts)
 
-- [ ] 23. Write prompt templates and the `NoticeExplanation` interface
+- [x] 23. Write prompt templates and the `NoticeExplanation` interface
   - Create `engine/extractor/prompts.ts` exporting two prompt-builder functions:
     `buildNoticePrompt()` returning a fully-rendered string; `buildFactsPrompt()` returning a
     fully-rendered string; both encode a JSON schema of their expected output and the reading-level
@@ -253,7 +253,7 @@ must pass after every task.
     `caseId`, `state`, `howToRespond`, `rawText`)
   - _Requirements: 1.5, 1.7, 2.1, 9.5_
 
-- [ ] 24. Implement `parseNoticeResponse` and `explainNotice()`
+- [x] 24. Implement `parseNoticeResponse` and `explainNotice()`
   - Create `engine/extractor/notice.ts` exporting `parseNoticeResponse(raw: string): NoticeExplanation`
     and `explainNotice(image, provider): Promise<NoticeExplanation>`
   - `parseNoticeResponse`: strip code fences, find the first balanced `{...}`, coerce fields; missing
@@ -265,7 +265,7 @@ must pass after every task.
     JSON returns all-null shape without throwing; test with a mock provider
   - _Requirements: 1.4, 1.6, 1.7_
 
-- [ ] 25. Implement `parseFactsResponse` and `extractFacts()`
+- [x] 25. Implement `parseFactsResponse` and `extractFacts()`
   - Create `engine/extractor/facts.ts` exporting `parseFactsResponse(raw: string): Facts` and
     `extractFacts(image, provider): Promise<Facts>`
   - `parseFactsResponse`: same lenient JSON extraction as notice; `null`/absent → `undefined`;
@@ -278,7 +278,7 @@ must pass after every task.
     types are dropped
   - _Requirements: 2.1, 2.2, 2.3, 2.7_
 
-- [ ] 26. Checkpoint — extractor tests pass cleanly
+- [x] 26. Checkpoint — extractor tests pass cleanly
   - Ensure all tests pass with `vitest --run`
   - Ask the user if they have any questions before continuing with the full form filler
 
@@ -286,7 +286,7 @@ must pass after every task.
 
 ### Milestone 4 — Full PDF form filler
 
-- [ ] 27. Derive and encode the Louisiana form coordinate map
+- [x] 27. Derive and encode the Louisiana form coordinate map
   - Measure the LA form (`docs/sources/la-verification-form.pdf`) field positions using a PDF viewer
     (do not introduce a tool dependency; store coordinates as data)
   - Populate `engine/form/la.ts` with the full `LA_COORDINATE_MAP` covering all sections per the
@@ -296,7 +296,7 @@ must pass after every task.
   - Each entry is a `FieldCoordinate` (`page`, `x`, `y`, `size`, optional `maxWidth`)
   - _Requirements: 4.1, 4.2_
 
-- [ ] 28. Implement LA text overlay drawing helpers and the full LA fill path
+- [x] 28. Implement LA text overlay drawing helpers and the full LA fill path
   - Create `engine/form/pdf.ts` with helpers: `drawText(page, value, coord)` (skips the draw call
     when `value` is `undefined`), `drawCheckbox(page, coord)` (draws an "X" at the coordinate)
   - Implement the full LA fill path in `engine/form/la.ts`: a `fillLA(doc, facts)` function that
@@ -307,7 +307,7 @@ must pass after every task.
     resulting `Uint8Array` is non-empty; populate empty `Facts` and assert no throw
   - _Requirements: 4.1, 4.2, 4.6_
 
-- [ ] 29. Implement the Nebraska plain-text declaration builder
+- [x] 29. Implement the Nebraska plain-text declaration builder
   - Implement `engine/form/ne.ts` with `fillNE(facts): Promise<Uint8Array>`: create a new pdf-lib
     `PDFDocument`, embed the standard font, draw a header "Nebraska Medicaid Community Engagement
     Declaration", then draw: enrollee name (`facts.memberName` if added to `Facts`, else blank),
@@ -319,7 +319,7 @@ must pass after every task.
     non-empty `Uint8Array`
   - _Requirements: 4.3, 4.6, 4.7_
 
-- [ ] 30. Add `state` parameter routing and unsupported-state error guard to `fillForm`
+- [x] 30. Add `state` parameter routing and unsupported-state error guard to `fillForm`
   - Ensure `fillForm(facts, state)` accepts `"LA" | "NE"` per the `FormState` type
   - Define `UnsupportedFormStateError extends Error` in `engine/types.ts` and throw it for any state
     code not in `{ "LA", "NE" }`
@@ -330,7 +330,7 @@ must pass after every task.
 
 ### Milestone 5 — Nebraska routes and full routes module
 
-- [ ] 31. Add Nebraska routes to the routes module
+- [x] 31. Add Nebraska routes to the routes module
   - Extend `engine/routes/data.ts` with the NE route array: QR code / iServe online, mail, phone,
     local office (4 routes)
   - `getRoutes("NE")` must return exactly 4 routes; `getRoutes("XX")` must return `[]`

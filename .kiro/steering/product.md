@@ -25,3 +25,7 @@ Mobile web, camera-first, no install, no account.
 - **"Not an official decision" banner.** Shown persistently on every results screen.
 - **Sample documents only in the public demo.** The demo accepts only bundled sample notices and
   proofs; it shows "Do not upload real documents" wherever a camera or file input appears.
+
+## Never invent facts users will act on
+Phone numbers, addresses, emails, fax numbers, deadlines and dollar thresholds must come verbatim from
+`docs/rules-source.md`. If a value is not there, leave a TODO and ask — do not guess.

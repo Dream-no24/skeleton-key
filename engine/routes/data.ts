@@ -43,28 +43,42 @@ export const LA_ROUTES: SubmissionRoute[] = [
 ];
 
 export const NE_ROUTES: SubmissionRoute[] = [
+  // Source: dhhs.ne.gov/Pages/WorkRequirements.aspx and dhhs.ne.gov/Pages/Medicaid-Contact-Us.aspx (checked 2026-11-29)
   {
     method: "online",
-    label: "Submit online (iServe)",
-    detail: "iServe Nebraska portal / QR code",
+    label: "Submit online (iServe) or scan the QR code on your notice",
+    detail: "iserve.nebraska.gov",
+    url: "https://iserve.nebraska.gov/",
     icon: "globe",
+  },
+  {
+    method: "email",
+    label: "Email",
+    detail: "DHHS.ANDICenter@nebraska.gov",
+    icon: "envelope",
+  },
+  {
+    method: "fax",
+    label: "Fax",
+    detail: "(402) 742-2351",
+    icon: "fax",
   },
   {
     method: "mail",
     label: "Mail",
-    detail: "Nebraska DHHS, PO Box 95026, Lincoln NE 68509-5026",
+    detail: "Medicaid, Nebraska DHHS Document Imaging Center, P.O. Box 2992, Omaha, NE 68103-2992",
     icon: "mailbox",
   },
   {
     method: "phone",
-    label: "Phone",
-    detail: "1-800-383-9279",
+    label: "Phone (Medicaid Eligibility Customer Service)",
+    detail: "(855) 632-7633, Mon-Fri 8am-5pm",
     icon: "phone",
   },
   {
     method: "in-person",
-    label: "Local office",
-    detail: "Find your local access office at dhhs.ne.gov",
+    label: "Local DHHS office",
+    detail: "accessnebraska.ne.gov/Pages/Public-Assistance-Offices.aspx",
     icon: "building",
   },
 ];
