@@ -120,7 +120,7 @@ must pass after every task.
 
 ### Milestone 2 — Full Medicaid CE rule pack (all clauses)
 
-- [ ] 11. Implement mandatory-exception clauses: `age-under-19`, `medicare`, `categorically-needy`, `prior-inmate`
+- [x] 11. Implement mandatory-exception clauses: `age-under-19`, `medicare`, `categorically-needy`, `prior-inmate`
   - Create four files in `engine/rules/medicaid-ce/clauses/`:
     - `age-under-19.ts`: `SOURCE = "SSA §1902(xx)(1)(A)"`; EXEMPT when `ageYears < 19`
     - `medicare.ts`: `SOURCE = "SSA §1902(xx)(1)(B)"`; EXEMPT when `entitledToMedicarePartA` or
@@ -132,14 +132,14 @@ must pass after every task.
     with unit tests for EXEMPT and NEEDS_MORE branches
   - _Requirements: 3.17, 3.18, 3.19, 3.20_
 
-- [ ] 12. Register mandatory-exception clauses in `evaluate()` and test ordering
+- [x] 12. Register mandatory-exception clauses in `evaluate()` and test ordering
   - Add the four mandatory-exception clauses from Task 11 to the `clausesOf("mandatory-exception")`
     array in `engine/rules/medicaid-ce/index.ts` in the correct order
   - Add unit tests to `index.test.ts`: a person with `ageYears: 17` returns EXEMPT even when
     `workHoursThisMonth: 200`; a person with `wasInmateInPriorThreeMonths: true` returns EXEMPT
   - _Requirements: 3.17, 3.18, 3.19, 3.20, 3.27_
 
-- [ ] 13. Implement specified-exclusion clauses (Part 1): `foster-youth`, `aian`, `caretaker`
+- [x] 13. Implement specified-exclusion clauses (Part 1): `foster-youth`, `aian`, `caretaker`
   - Create three files in `engine/rules/medicaid-ce/clauses/`:
     - `foster-youth.ts`: `SOURCE = "SSA §1902(xx)(3)(A)"`; EXEMPT when `isFormerFosterYouth`
     - `aian.ts`: `SOURCE = "SSA §1902(xx)(3)(B)"`; EXEMPT when `isAmericanIndianOrAlaskaNative`
@@ -148,7 +148,7 @@ must pass after every task.
   - Each with co-located `.test.ts` covering both OR branches for `caretaker`
   - _Requirements: 3.8, 3.9, 3.10_
 
-- [ ] 14. Implement specified-exclusion clauses (Part 2): `veteran-total-disability`, `medically-fragile`, `tanf-snap`
+- [x] 14. Implement specified-exclusion clauses (Part 2): `veteran-total-disability`, `medically-fragile`, `tanf-snap`
   - Create three files in `engine/rules/medicaid-ce/clauses/`:
     - `veteran-total-disability.ts`: `SOURCE = "SSA §1902(xx)(3)(D)"`
     - `medically-fragile.ts`: `SOURCE = "SSA §1902(xx)(3)(E)"`
@@ -157,7 +157,7 @@ must pass after every task.
   - Each with co-located `.test.ts`; `tanf-snap` test covers all three distinct EXEMPT paths
   - _Requirements: 3.11, 3.12, 3.13_
 
-- [ ] 15. Implement specified-exclusion clauses (Part 3): `drug-treatment`, `public-inmate`, `pregnant-postpartum`
+- [x] 15. Implement specified-exclusion clauses (Part 3): `drug-treatment`, `public-inmate`, `pregnant-postpartum`
   - Create three files in `engine/rules/medicaid-ce/clauses/`:
     - `drug-treatment.ts`: `SOURCE = "SSA §1902(xx)(3)(G)"`
     - `public-inmate.ts`: `SOURCE = "SSA §1902(xx)(3)(H)"`
@@ -166,7 +166,7 @@ must pass after every task.
   - Each with co-located `.test.ts`; `pregnant-postpartum` covers both OR paths
   - _Requirements: 3.14, 3.15, 3.16_
 
-- [ ] 16. Register all specified-exclusion clauses in `evaluate()` and verify ordering
+- [x] 16. Register all specified-exclusion clauses in `evaluate()` and verify ordering
   - Add clauses from Tasks 13–15 to `clausesOf("specified-exclusion")` in `index.ts`
   - Unit tests: a person with `isFormerFosterYouth: true` returns EXEMPT; a person with
     `isMedicallyFragile: true` AND `workHoursThisMonth: 200` still returns EXEMPT (exclusion wins
@@ -174,7 +174,7 @@ must pass after every task.
     `wasInmateInPriorThreeMonths: true` EXEMPT (they are separate clauses in different groups)
   - _Requirements: 3.8–3.16, 3.27_
 
-- [ ] 17. Implement qualifying-activity clauses (Part 1): `community-service`, `work-program`, `education-half-time`
+- [x] 17. Implement qualifying-activity clauses (Part 1): `community-service`, `work-program`, `education-half-time`
   - Create three files in `engine/rules/medicaid-ce/clauses/`:
     - `community-service.ts`: `SOURCE = "SSA §1902(xx)(2)(A)(ii)"`; MEETS when
       `communityServiceHoursThisMonth >= 80`
@@ -185,7 +185,7 @@ must pass after every task.
   - Each with co-located `.test.ts`
   - _Requirements: 3.2, 3.3, 3.4_
 
-- [ ] 18. Implement qualifying-activity clauses (Part 2): `combined-hours`, `income-580`, `seasonal-income`
+- [x] 18. Implement qualifying-activity clauses (Part 2): `combined-hours`, `income-580`, `seasonal-income`
   - Create three files in `engine/rules/medicaid-ce/clauses/`:
     - `combined-hours.ts`: `SOURCE = "SSA §1902(xx)(2)(A)(v)"`; MEETS when
       `combinedQualifyingHoursThisMonth >= 80`
@@ -197,7 +197,7 @@ must pass after every task.
     undefined
   - _Requirements: 3.5, 3.6, 3.7_
 
-- [ ] 19. Implement hardship clauses: `inpatient-hardship`, `disaster-unemployment`, `medical-travel`
+- [x] 19. Implement hardship clauses: `inpatient-hardship`, `disaster-unemployment`, `medical-travel`
   - Create three files in `engine/rules/medicaid-ce/clauses/`:
     - `inpatient-hardship.ts`: `SOURCE = "SSA §1902(xx)(4)(A)"`; EXEMPT when
       `isInInpatientOrNursingCare` AND `hardshipExemptionRequested`
@@ -208,7 +208,7 @@ must pass after every task.
   - Each with co-located `.test.ts`
   - _Requirements: 3.21, 3.22, 3.23_
 
-- [ ] 20. Implement verification-period clauses: `application-window`, `renewal-consecutive`
+- [x] 20. Implement verification-period clauses: `application-window`, `renewal-consecutive`
   - Create two files in `engine/rules/medicaid-ce/clauses/`:
     - `application-window.ts`: `SOURCE = "SSA §1902(xx)(5)(A)"`; NEEDS_MORE when
       `verificationType === "application"` AND `consecutiveVerificationMonthsRequired > 3`;
@@ -219,7 +219,7 @@ must pass after every task.
   - Each with co-located `.test.ts`
   - _Requirements: 3.24, 3.25, 3.26_
 
-- [ ] 21. Register all qualifying-activity, hardship, and verification clauses in `evaluate()` and test final ordering
+- [x] 21. Register all qualifying-activity, hardship, and verification clauses in `evaluate()` and test final ordering
   - Register clauses from Tasks 17–20 in the correct passes of `evaluate()`: qualifying-activity
     (Tasks 17–18), hardship+verification-period (Tasks 19–20)
   - Add integration tests to `index.test.ts`:
@@ -232,7 +232,7 @@ must pass after every task.
       EXEMPT but earlier in the reasons chain
   - _Requirements: 3.1–3.26, 3.27, 3.28_
 
-- [ ] 22. Checkpoint — full rule pack verification
+- [x] 22. Checkpoint — full rule pack verification
   - Ensure all tests pass with `vitest --run`
   - Confirm that every clause has a co-located `.test.ts` with at least MEETS/NEEDS_MORE branch tests
   - Ask the user if they have any questions before continuing with the extractor

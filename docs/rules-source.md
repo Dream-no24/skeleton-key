@@ -40,3 +40,21 @@ Notice + declaration form; respond within 30 days by QR code in notice, iServe o
 ABAWDs may get SNAP only 3 months in 36 unless they work/participate ≥ 80 hours/month (or workfare).
 Age range now 18–64; parent exemption only for child under 14; exemptions for veterans, homeless, former foster youth removed;
 new exemptions for Indians/Urban Indians/California Indians. Sources: USDA FNS memo 2025-12-22, CBO 2025-08-13.
+
+## Citation map (authoritative — use exactly these strings)
+Verified against CMS Informational Bulletin 2025-12-08 ("CIB"). Do NOT invent deeper sub-paragraph letters.
+| Rule | SOURCE string |
+|---|---|
+| Qualifying A work ≥80h | SSA §1902(xx)(2)(A); CMS CIB 2025-12-08 p.4 |
+| B community service ≥80h | SSA §1902(xx)(2)(B); CMS CIB 2025-12-08 p.4 |
+| C work program ≥80h | SSA §1902(xx)(2)(C); CMS CIB 2025-12-08 p.4 |
+| D education ≥ half-time | SSA §1902(xx)(2)(D); CMS CIB 2025-12-08 p.5 |
+| E combination ≥80h | SSA §1902(xx)(2)(E); CMS CIB 2025-12-08 p.5 |
+| F income ≥ min wage × 80 ($580) | SSA §1902(xx)(2)(F); CMS CIB 2025-12-08 p.5 |
+| G seasonal 6-month average income | SSA §1902(xx)(2)(G); CMS CIB 2025-12-08 p.5 |
+| Exclusion n (n = 1..9 in rules-source list) | SSA §1902(xx)(9)(A)(ii), exclusion n of 9 in CMS CIB 2025-12-08 pp.5-6 |
+| Mandatory exceptions (under 19, Medicare A/B, categorically needy, inmate in prior 3 months) | SSA §1902(xx)(3); CMS CIB 2025-12-08 p.6 |
+| Optional short-term hardship (inpatient care, disaster/high unemployment county, medical travel) | SSA §1902(xx)(3) (state option); CMS CIB 2025-12-08 pp.6-7 |
+| Application look-back (1 month, up to 3 consecutive) | SSA §1902(xx)(1)(A); CMS CIB 2025-12-08 p.7 |
+| Renewal (≥1 month in period, consecutive or not) | SSA §1902(xx)(1)(B) and (4); CMS CIB 2025-12-08 p.7 |
+| State must first use reliable information | SSA §1902(xx)(5); CMS CIB 2025-12-08 p.8 |
