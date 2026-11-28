@@ -1,31 +1,36 @@
-# Product brief (DRAFT, candidate #1 — not confirmed by the owner yet)
+# Product brief — "Notice to Done" (working title)
 
-Working title: **Hanja Séance** (old-document reader). Category: Resurrection.
+Kiroween 2026 entry. Target category: Skeleton Crew (one notice engine + two apps). Fallback: Frankenstein (single Medicaid app).
 
 ## Problem
-Millions of Korean families keep documents they can no longer read: genealogy books (jokbo),
-letters, land deeds and newspapers written in mixed Hanja–Hangul, top-to-bottom, right-to-left,
-often with obsolete letters (e.g. arae-a "ᆞ"). Younger Koreans and overseas Korean descendants
-cannot read them; historians and students spend hours with dictionaries.
+Starting 2027-01-01, 44 states must condition Medicaid expansion coverage on "community engagement"
+(work requirements). CBO estimated 18.5M people/year subject to it (KFF). In Nebraska, the first state
+to enforce, 92% of people who lost coverage at renewal did not respond to a verification request (KFF, Sept 2026).
+Notices are written at a 14th-grade reading level (MACPAC, Oct 2026). During the 2023-24 Medicaid unwinding,
+69% of the 25M disenrollments were for paperwork/procedural reasons (KFF). SNAP work rules expanded on
+2025-11-01 and participation drops already exceed CBO estimates (CBPP, Nov 2026).
+People lose health coverage and food assistance not because they don't work, but because of paperwork.
 
 ## Users
-1. Families holding a jokbo or old letters (incl. 2nd/3rd-generation Korean diaspora reading in English).
-2. History / Korean-studies students working with pre-1950 newspapers.
+Low-income adults (19–64) on Medicaid expansion / SNAP. 34% of US adults in households under $30K are
+smartphone-dependent (no home broadband) (Pew 2025) → mobile web, camera-first, no app install, no account.
 
-## Core flow (MVP for 5 days)
-1. Upload or photograph a page (or pick a bundled public-domain sample, e.g. 1908 Hwangseong Sinmun).
-2. The "séance": the page is read column by column in correct vertical order, each column lighting up.
-3. Every Hanja is tappable: Korean reading, meaning, modern word.
-4. Side-by-side output: original transcription → modern Korean → English.
-5. Uncertain characters are marked, never silently guessed; the user can correct them.
-6. Genealogy mode: names/relations from a jokbo page become an interactive family tree.
+## Core flow (Medicaid app, MVP)
+1. Snap the mailed notice → plain-language explanation (what they want, by when, case ID, how to respond).
+2. Snap proof (pay stub / school schedule / volunteer letter) → extract dates, hours, pay.
+3. A deterministic rules engine (not the LLM) decides per month: MEETS / EXEMPT / NEEDS MORE, with cited reasons.
+4. Fill the state's official form (Louisiana verification form PDF; Nebraska declaration) → download.
+5. Show every submission route for that state (online, email, fax, mail, in person) + calendar (.ics) reminders
+   for the 30-day deadline and the 6-month renewal.
+6. Never submits on the user's behalf. Shows "Not an official decision". Public demo uses SAMPLE documents only
+   ("Do not upload real documents").
+
+## Reuse (skeleton)
+- `engine/`: notice reading → fact extraction → rule-pack evaluation → form filling → routes → reminders.
+- Rule packs are data + pure functions with property-based tests (Medicaid community engagement, SNAP ABAWD).
+- Exposed as an MCP server so any AI assistant can call `check_eligibility`, `explain_notice`, `fill_form`.
+- App 2 (SNAP ABAWD 3-month time-limit tracker) reuses the same engine with a different rule pack.
 
 ## Constraints
-- Static web app + one serverless function as AI proxy (no user accounts, no database).
-- Only public-domain samples in the repo and demo (pre-1910 newspapers, Wikimedia Commons).
-- Accessible, mobile-friendly, English UI with Korean content.
-
-## Built with Kiro (plan)
-Specs per pipeline stage, steering docs for product/tech/structure and transcription rules,
-hooks for output-schema validation and tests on save, property-based tests for reading order and
-family-tree consistency, MCP for dictionary/document lookup.
+Static web app + one serverless function (Cloudflare Pages Functions). Vision/LLM via Cloudflare Workers AI
+binding (swappable provider adapter; no keys in repo). Free tier only. Solo, ~5 days.
