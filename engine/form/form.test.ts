@@ -125,4 +125,71 @@ describe("LA_COORDINATE_MAP", () => {
     expect(fields).toContain("sigName");
     expect(fields).toContain("caseIdSignature");
   });
+
+  it("places memberName right of its label (x > 104)", () => {
+    expect(LA_COORDINATE_MAP["memberName"].x).toBeGreaterThan(104);
+  });
+
+  it("places caseIdMember right of its label (x > 110)", () => {
+    expect(LA_COORDINATE_MAP["caseIdMember"].x).toBeGreaterThan(110);
+  });
+
+  it("activity checkboxes are on page 2 and left-aligned near the □ glyphs", () => {
+    const checks = ["checkWorking", "checkEducation", "checkWorkProgram", "checkVolunteering", "checkCaretaker", "checkMedicallyFragile"];
+    for (const key of checks) {
+      const c = LA_COORDINATE_MAP[key];
+      expect(c.page, `${key}.page`).toBe(2);
+      // □ glyph xMin≈36; x should be near that, not in the mid-page (old bug was ~70)
+      expect(c.x, `${key}.x`).toBeLessThan(50);
+    }
+  });
+
+  it("activity checkboxes are vertically ordered top-to-bottom (Working above MedicallyFragile)", () => {
+    // pdf-lib y: larger y = higher on page
+    const working = LA_COORDINATE_MAP["checkWorking"].y;
+    const edu     = LA_COORDINATE_MAP["checkEducation"].y;
+    const wp      = LA_COORDINATE_MAP["checkWorkProgram"].y;
+    const vol     = LA_COORDINATE_MAP["checkVolunteering"].y;
+    const care    = LA_COORDINATE_MAP["checkCaretaker"].y;
+    const med     = LA_COORDINATE_MAP["checkMedicallyFragile"].y;
+    expect(working).toBeGreaterThan(edu);
+    expect(edu).toBeGreaterThan(wp);
+    expect(wp).toBeGreaterThan(vol);
+    expect(vol).toBeGreaterThan(care);
+    expect(care).toBeGreaterThan(med);
+  });
+
+  it("pay-frequency checkboxes are on page 3 and share the same y", () => {
+    const freqKeys = ["checkPayWeekly", "checkPayBiWeekly", "checkPaySemiMonthly", "checkPayMonthly", "checkPaySelfEmployed", "checkPayUnpaid"];
+    const yValues = freqKeys.map((k) => LA_COORDINATE_MAP[k]?.y);
+    for (const y of yValues) {
+      expect(y).toBeDefined();
+    }
+    // All share the same baseline y (within 1pt rounding)
+    const first = yValues[0]!;
+    for (const y of yValues) {
+      expect(Math.abs(y! - first)).toBeLessThanOrEqual(1);
+    }
+    // All on page 3
+    for (const k of freqKeys) {
+      expect(LA_COORDINATE_MAP[k].page).toBe(3);
+    }
+  });
+
+  it("pay-frequency checkboxes are horizontally ordered left-to-right", () => {
+    const xs = ["checkPayWeekly", "checkPayBiWeekly", "checkPaySemiMonthly", "checkPayMonthly", "checkPaySelfEmployed", "checkPayUnpaid"].map(
+      (k) => LA_COORDINATE_MAP[k].x
+    );
+    for (let i = 1; i < xs.length; i++) {
+      expect(xs[i]).toBeGreaterThan(xs[i - 1]);
+    }
+  });
+
+  it("seasonal checkboxes are on page 3 and Yes is left of No", () => {
+    const yes = LA_COORDINATE_MAP["checkSeasonalYes"];
+    const no  = LA_COORDINATE_MAP["checkSeasonalNo"];
+    expect(yes.page).toBe(3);
+    expect(no.page).toBe(3);
+    expect(yes.x).toBeLessThan(no.x);
+  });
 });
