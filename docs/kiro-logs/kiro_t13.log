@@ -1,0 +1,228 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Let me reproduce against the live endpoint first.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The endpoint is fine. Now let me check what the deployed client actually does — fetch the live bundle.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Run Command
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Tests pass with instant mock responses, so this is a timing bug: on the live site each `/ai` call takes seconds, and `check-status` runs `evaluate` immediately without waiting for in-flight proof extractions. Let me confirm the race with a delayed-response test, then look at the proof step markup.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+The race is confirmed as the mechanism: `/ai` takes seconds on Workers AI, `check-status` evaluates `state.facts` immediately, and a late-arriving proof never re-runs the decision. Also, `nonProofFacts` never clears typed values, and there's no pending indicator. Let me rewrite the relevant parts of `main.ts`.
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now replace the merge/collect/processProof block:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+The step-3 exemption toggles write facts directly, but `collectManualFacts` now re-reads the step-2 checkboxes, which would lose a toggle-set value. Let me sync the step-2 checkbox when a toggle changes:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now add the "Use all sample proof" flow and the waiting check-status handler:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now update the HTML: add the button and proof list containers.
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Hook findings for `index.html`: the "Not an official decision" banner is present persistently (top demo bar, step 3 decision card, footer). "Do not upload real documents" appears next to both file inputs and in the top bar. New copy ("Use all sample proof (both pay stubs)") is short and plain. No issues.
+
+Continuing: add styling for the proof list, then update the tests.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Hook check again: the banner is present on every results screen (top bar, step 3, footer), the upload warning sits by both file inputs, and the added CSS introduces no user-facing text. No issues.
+
+Now update the flow test with realistic (slow) `/ai` responses and new coverage for the button, list, and disabled state:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now update the full-flow test body to use the new button, and add the slow-`/ai` race tests:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now add the race-regression tests (running before the full-flow describe, so proof state starts empty) and make the stub cycle:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The cascade: the error-path test asserts `step1` but my new tests already advanced to step 3, and its failure left `aiMode` stuck on `fail`. Fixing both:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+All green. Now the full suite, typecheck, and build:
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Run Command
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Both failures are timeouts under parallel load, not logic breaks. Let me make the timing robust and rerun:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Failed: Replace in File
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Fixed. Brief summary:
+
+**Root cause (verified against the live site):** both pay stubs were stored and summed correctly, but each live `/ai` facts call takes several seconds. `Check my status` ran `evaluate()` on whatever facts had arrived so far, so pressing it after picking both stubs decided on one stub only (44 h / $506, or 38 h / $437) — "fewer than 80 hours, income below $580". Nothing re-ran the decision when the late proof landed. (I reproduced the endpoint outputs with `node` + `fetch` against the live `/ai`: stub 1 = 44.00 h / $506.00, stub 2 = 38 h / $437.)
+
+**Changes in `apps/medicaid-work`:**
+- `main.ts`: every proof read is tracked in a pending set. `Check my status` now (a) is disabled and reads "Reading your proof…" while any `/ai` proof read is in flight, and (b) even if clicked, waits with `Promise.allSettled` before evaluating. When a late proof arrives after a decision is already rendered, the decision is re-evaluated and re-rendered automatically. Manual fields are now re-read fresh each check (cleared values no longer stick), and exemption toggles sync their step-2 checkbox.
+- New **"Use all sample proof (both pay stubs)"** button on the Proof step: loads stub 1 then stub 2 sequentially, with "Reading pay stub 1 of 2…" progress.
+- New running proof list: each added proof with its hours and pay ("Pay stub 1 (sample) — 44 hours, $506 pay"), plus a totals line ("Total so far: 82 hours, $943 pay").
+- `index.html`: new button, `#proof-list`, `#proof-totals`, and disabled-button styling.
+
+**Tests:** `main-flow.test.ts` now uses realistic slow `/ai` responses and full-shape live JSON. New regressions: decision re-runs when a late proof lands (44 h NEEDS_MORE → 82 h MEETS); Check-my-status disabled and inert while pending, then decides with the summed 82 h / $943; the proof list and totals assertions. Also gave the pdf-lib property test a 30 s timeout (it was flaking at the 5 s default under load, unrelated to this bug).
+
+`npm test` 283/283 pass, `tsc --noEmit` clean for app and MCP, `npm run build` and the size check pass (10.9 kB gzipped initial). Changes are uncommitted and not deployed — the live pages.dev still runs the old bundle until you deploy.

@@ -148,7 +148,7 @@ async function processNotice(file: File, sampleDoc?: SampleDoc): Promise<void> {
     <p class="kv"><b>How to answer:</b> ${escapeHtml(explanation.howToRespond || "—")}</p>
   `;
   $("notice-result").classList.remove("hidden");
-  if (explanation.caseId) nonProofFacts.caseId = explanation.caseId;
+  if (explanation.caseId) noticeFacts.caseId = explanation.caseId;
   renderCountdown();
 }
 
@@ -200,11 +200,23 @@ function renderManualFields(): void {
   }
 }
 
-/** Facts that come from the notice or from the user's own typing (not proofs). */
-const nonProofFacts: Facts = {};
+/** Facts that come from the notice (not proofs, not the user's typing). */
+const noticeFacts: Facts = {};
+
+/** Facts the user typed into the manual fields on step 2. */
+const manualFacts: Facts = {};
 
 /** Per-document proof facts, keyed by the sample doc file (or file name+size). */
 const proofContributions = new Map<string, Facts>();
+
+/** Display label for each processed proof document. */
+const proofLabels = new Map<string, string>();
+
+/** In-flight /ai proof reads. "Check my status" waits for all of them. */
+const pendingProofReads = new Set<Promise<unknown>>();
+
+/** True while the "Use all sample proof" run is loading documents. */
+let loadingAllSamples = false;
 
 /** Numeric Facts that must be summed across several proof documents. */
 const SUMMED_NUMERIC_FACTS = new Set([
@@ -217,7 +229,7 @@ const SUMMED_NUMERIC_FACTS = new Set([
 ]);
 
 function mergeFacts(): void {
-  const merged: Record<string, unknown> = { ...nonProofFacts };
+  const merged: Record<string, unknown> = { ...noticeFacts, ...manualFacts };
   // Sum numeric facts across every processed proof document.
   const sums: Record<string, number> = {};
   for (const ext of proofContributions.values()) {
@@ -242,34 +254,121 @@ function mergeFacts(): void {
 }
 
 function collectManualFacts(): void {
+  // Manual facts are re-read fresh every time, so clearing a field
+  // actually clears it (typed values never go stale).
+  const manual = manualFacts as Record<string, unknown>;
+  for (const f of MANUAL_FIELDS) delete manual[f.key];
   for (const input of Array.from(document.querySelectorAll<HTMLInputElement>(
     "#manual-facts input[data-facts-key]"
   ))) {
     const key = input.dataset.factsKey as keyof Facts & string;
     if (input.type === "checkbox") {
-      if (input.checked) (nonProofFacts as Record<string, unknown>)[key] = true;
+      if (input.checked) manual[key] = true;
     } else if (input.type === "number" && input.value !== "") {
       const n = Number(input.value);
-      if (Number.isFinite(n)) (nonProofFacts as Record<string, unknown>)[key] = n;
+      if (Number.isFinite(n)) manual[key] = n;
     } else if (input.type === "text" && input.value !== "") {
-      (nonProofFacts as Record<string, unknown>)[key] = input.value;
+      manual[key] = input.value;
     }
   }
   mergeFacts();
 }
 
-async function processProof(file: File, sampleDoc?: SampleDoc): Promise<void> {
+/** Render the running list of added proofs (label, hours, pay) + totals. */
+function renderProofList(): void {
+  const list = $("proof-list");
+  let totalHours = 0;
+  let totalPay = 0;
+  list.innerHTML = "";
+  for (const [key, facts] of proofContributions) {
+    const label = proofLabels.get(key) ?? key;
+    const rec = manualFactsRecord(facts);
+    const hours =
+      firstNumber(
+        rec.workHoursThisMonth,
+        rec.communityServiceHoursThisMonth,
+        rec.workProgramHoursThisMonth,
+        rec.combinedQualifyingHoursThisMonth
+      );
+    const pay = firstNumber(rec.monthlyIncome);
+    totalHours += hours;
+    totalPay += pay;
+    const li = document.createElement("li");
+    const hoursText = hours > 0 ? `${trimNum(hours)} hours` : "no hours read";
+    const payText = pay > 0 ? `$${trimNum(pay)} pay` : "";
+    li.textContent = `${label} — ${hoursText}${payText ? `, ${payText}` : ""}`;
+    list.appendChild(li);
+  }
+  const totals = $("proof-totals");
+  if (proofContributions.size === 0) {
+    totals.textContent = "";
+  } else {
+    totals.textContent =
+      `Total so far: ${trimNum(totalHours)} hours, $${trimNum(totalPay)} pay. ` +
+      "Hours from every proof are added together.";
+  }
+}
+
+function manualFactsRecord(facts: Facts): Record<string, unknown> {
+  return facts as Record<string, unknown>;
+}
+
+function firstNumber(...values: unknown[]): number {
+  for (const v of values) {
+    if (typeof v === "number" && Number.isFinite(v) && v > 0) return v;
+  }
+  return 0;
+}
+
+function trimNum(n: number): string {
+  return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, "");
+}
+
+/** Keep "Check my status" disabled while any /ai proof read is in flight. */
+function refreshCheckButton(): void {
+  const btn = $<HTMLButtonElement>("check-status");
+  const busy = pendingProofReads.size > 0 || loadingAllSamples;
+  btn.disabled = busy;
+  btn.textContent = busy
+    ? "Reading your proof…"
+    : "Check my status";
+}
+
+async function doProcessProof(file: File, sampleDoc?: SampleDoc): Promise<void> {
   const text = await callAi("facts", file);
   const extracted = parseFactsResponse(text);
   const key = sampleDoc ? sampleDoc.file : `${file.name}:${file.size}`;
   proofContributions.set(key, extracted);
+  proofLabels.set(key, sampleDoc?.label ?? file.name);
   mergeFacts();
+  renderProofList();
   const status = $("proof-status");
   status.textContent =
     proofContributions.size === 1
       ? "We read 1 proof document. Check your numbers below, then press Check my status."
       : `We read ${proofContributions.size} proof documents. Hours are added together.`;
   status.classList.remove("hidden");
+  // A decision may already be on screen (the user pressed Check while this
+  // proof was still being read, or went back a step). Re-run it so the
+  // numbers shown always reflect every proof we have.
+  if (state.decision) {
+    state.decision = evaluate(state.facts);
+    renderDecision();
+  }
+}
+
+function processProof(file: File, sampleDoc?: SampleDoc): Promise<void> {
+  const work = doProcessProof(file, sampleDoc);
+  pendingProofReads.add(work);
+  refreshCheckButton();
+  const status = $("proof-status");
+  status.textContent = "We are reading your proof. This can take a moment…";
+  status.classList.remove("hidden");
+  void work.catch(() => {}); // rejection surfaces to the caller below
+  return work.finally(() => {
+    pendingProofReads.delete(work);
+    refreshCheckButton();
+  });
 }
 
 function definedOnly(facts: Facts): Facts {
@@ -378,9 +477,15 @@ function renderExemptionChecklist(decision: Decision): void {
     cb.checked = !!(state.facts as Record<string, unknown>)[toggle.factsKey];
 
     cb.addEventListener("change", () => {
-      // Apply the toggle's fact and re-evaluate.
-      (nonProofFacts as Record<string, unknown>)[toggle.factsKey] = cb.checked || undefined;
-      if (!cb.checked) delete (nonProofFacts as Record<string, unknown>)[toggle.factsKey];
+      // Apply the toggle's fact, keep the step-2 checkbox in sync (the
+      // step-2 inputs are re-read on every "Check my status"), and
+      // re-evaluate.
+      (manualFacts as Record<string, unknown>)[toggle.factsKey] = cb.checked || undefined;
+      if (!cb.checked) delete (manualFacts as Record<string, unknown>)[toggle.factsKey];
+      const step2Input = document.querySelector<HTMLInputElement>(
+        `#manual-facts input[data-facts-key="${toggle.factsKey}"]`
+      );
+      if (step2Input) step2Input.checked = cb.checked;
       mergeFacts();
       state.decision = evaluate(state.facts);
       renderDecision();
@@ -550,6 +655,41 @@ async function useSampleDoc(doc: SampleDoc): Promise<void> {
   }
 }
 
+/** Pay-stub samples, in reading order (stub 1 covers the first half of the month). */
+const PAYSTUB_SAMPLES = (): SampleDoc[] =>
+  SAMPLE_DOCS.filter((d) => d.kind === "proof" && d.file.startsWith("sample-paystub"));
+
+/**
+ * Load every pay-stub sample, one after another, so their hours and pay
+ * add up (44 h / $506 + 38 h / $437 = 82 h / $943).
+ */
+async function useAllSampleProof(): Promise<void> {
+  if (loadingAllSamples) return;
+  hideError();
+  loadingAllSamples = true;
+  refreshCheckButton();
+  const btn = $<HTMLButtonElement>("use-all-samples");
+  const label = btn.textContent;
+  try {
+    const docs = PAYSTUB_SAMPLES();
+    let index = 0;
+    for (const doc of docs) {
+      index++;
+      btn.textContent = `Reading pay stub ${index} of ${docs.length}…`;
+      const file = await loadSampleFile(doc);
+      await processProof(file, doc);
+    }
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Could not load the sample documents.";
+    showError(`We could not use the samples. ${message}`);
+  } finally {
+    loadingAllSamples = false;
+    btn.textContent = label;
+    refreshCheckButton();
+  }
+}
+
 // ── Wiring ──────────────────────────────────────────────────────────────────
 
 function escapeHtml(s: string): string {
@@ -605,14 +745,22 @@ function init(): void {
     showStep(2);
   });
 
-  $("check-status").addEventListener("click", () => {
+  $("check-status").addEventListener("click", async () => {
     hideError();
+    // Never decide on half-read proofs: wait for every in-flight /ai
+    // proof read to finish before evaluating.
+    if (pendingProofReads.size > 0) {
+      refreshCheckButton();
+      await Promise.allSettled(Array.from(pendingProofReads));
+    }
     collectManualFacts();
     state.decision = evaluate(state.facts);
     renderDecision();
     showStep(3);
     buildReminders(); // requires deadline; inert if absent
   });
+
+  $("use-all-samples").addEventListener("click", () => void useAllSampleProof());
 
   $("to-step4").addEventListener("click", () => {
     hideError();

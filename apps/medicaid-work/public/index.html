@@ -203,6 +203,13 @@
       background: #fff; border: 1px solid var(--line);
       border-radius: 10px; margin-bottom: 8px;
     }
+    .proof-list { list-style: none; padding: 0; margin: 8px 0 0; }
+    .proof-list li {
+      background: #fff; border: 1px solid var(--line);
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
+      font-size: 16px;
+    }
+    #check-status:disabled { opacity: 0.6; }
     footer { text-align: center; font-size: 14px; color: #6b6455; padding: 0 16px 32px; }
   </style>
 </head>
@@ -261,7 +268,10 @@
           <p class="sample-only-note hidden" id="proof-note">Do not upload real documents</p>
         </div>
         <button class="secondary big" id="try-samples-proof">Try with sample documents</button>
-        <p class="hint hidden" id="proof-status"></p>
+        <button class="secondary big" id="use-all-samples">Use all sample proof (both pay stubs)</button>
+        <p class="hint hidden" id="proof-status" aria-live="polite"></p>
+        <ul id="proof-list" class="proof-list" aria-live="polite"></ul>
+        <p class="hint" id="proof-totals" aria-live="polite"></p>
       </div>
       <div class="card">
         <h2>Type your numbers</h2>

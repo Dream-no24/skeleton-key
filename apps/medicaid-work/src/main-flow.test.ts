@@ -23,9 +23,44 @@ const NOTICE_TEXT = JSON.stringify({
 
 const PAYSTUB_TEXTS = [
   // Sample pay stub 1: pay period 11/01–11/15/2026, 44.00 h, gross $506.00
+  // Same shape as the live /ai response (every key present, most null).
   JSON.stringify({
-    workHoursThisMonth: 44,
-    monthlyIncome: 506,
+    workHoursThisMonth: 44.0,
+    communityServiceHoursThisMonth: null,
+    workProgramHoursThisMonth: null,
+    educationEnrolledHalfTime: null,
+    combinedQualifyingHoursThisMonth: null,
+    monthlyIncome: 506.0,
+    isSeasonalWorker: null,
+    sixMonthAverageMonthlyIncome: null,
+    isFormerFosterYouth: null,
+    isAmericanIndianOrAlaskaNative: null,
+    isCaretakerOfChildUnder14: null,
+    dependentChildAge: null,
+    isCaretakerOfDisabledIndividual: null,
+    isVeteranWithTotalDisabilityRating: null,
+    isMedicallyFragile: null,
+    isCompliantWithTANFWorkRequirements: null,
+    isMemberOfSNAPHousehold: null,
+    isExemptFromSNAPWorkRequirement: null,
+    isInDrugAlcoholTreatment: null,
+    isInmateOfPublicInstitution: null,
+    isPregnant: null,
+    isInPostpartumPeriod: null,
+    ageYears: null,
+    entitledToMedicarePartA: null,
+    enrolledInMedicarePartB: null,
+    isMandatoryCategoricallyNeedy: null,
+    wasInmateInPriorThreeMonths: null,
+    isInInpatientOrNursingCare: null,
+    hardshipExemptionRequested: null,
+    countyHasDisasterDeclarationOrHighUnemployment: null,
+    isOnExtendedMedicalTravel: null,
+    verificationType: null,
+    consecutiveVerificationMonthsRequired: null,
+    renewalMonthsProvided: null,
+    stateHasDictatedSpecificMonths: null,
+    caseId: null,
     memberName: "Jordan A. Sample",
   }),
   // Sample pay stub 2: pay period 11/16–11/30/2026, 38.00 h, gross $437.00
@@ -33,6 +68,7 @@ const PAYSTUB_TEXTS = [
   JSON.stringify({
     workHoursThisMonth: 38,
     monthlyIncome: 437,
+    memberName: "Jordan A. Sample",
   }),
 ];
 
@@ -52,16 +88,20 @@ interface StubResponse {
   arrayBuffer(): Promise<ArrayBuffer>;
 }
 
-let aiMode: "ok" | "fail" = "ok";
+let aiMode: "ok" | "fail" | "slow" = "ok";
 let aiCalls: Array<{ task: string; imageBase64: string; mimeType: string }> = [];
 let factsCall = 0;
+
+// Delay before a "facts" /ai response resolves. The live Workers AI model
+// takes seconds per image; the old code decided before these returned.
+const AI_DELAY_MS = 120;
 
 function aiResponse(): StubResponse {
   const last = aiCalls[aiCalls.length - 1]!;
   if (last.task === "explain") {
     return { ok: true, status: 200, json: async () => ({ text: NOTICE_TEXT }) } as StubResponse;
   }
-  const text = PAYSTUB_TEXTS[Math.min(factsCall++, PAYSTUB_TEXTS.length - 1)]!;
+  const text = PAYSTUB_TEXTS[factsCall++ % PAYSTUB_TEXTS.length]!;
   return { ok: true, status: 200, json: async () => ({ text }) } as StubResponse;
 }
 
@@ -79,7 +119,11 @@ async function fetchStub(
         json: async () => ({ error: "The AI binding is not configured." }),
       } as StubResponse;
     }
-    return aiResponse();
+    const response = aiResponse();
+    if (aiMode === "slow") {
+      await new Promise((r) => setTimeout(r, AI_DELAY_MS));
+    }
+    return response;
   }
   if (url.startsWith("/samples/")) {
     return {
@@ -139,6 +183,67 @@ beforeAll(async () => {
   await import("./main.js");
 });
 
+describe("slow /ai — pending-proof race (deployed-bug regression)", () => {
+  it("a decision made before a late proof lands is re-run when the proof arrives", async () => {
+    // Live bug: /ai takes seconds; Check my status decided with only one
+    // stub read (44 h / $506) and never used the second one.
+    aiMode = "slow";
+    factsCall = 0;
+
+    // Read stub 1, let it finish, decide.
+    $("try-samples-proof").click();
+    sampleButton("Pay stub 1 (sample)").click();
+    await flush(300);
+    $("check-status").click();
+    await flush(1);
+    expect($("decision-chip").textContent).toContain("NEEDS MORE");
+    expect($("decision-reasons").textContent).toMatch(/80/);
+    expect($("decision-reasons").textContent).toMatch(/580/);
+
+    // Stub 2 lands after the decision is already on screen.
+    $("try-samples-proof").click();
+    sampleButton("Pay stub 2 (sample)").click();
+    await flush(300);
+    // 44 + 38 = 82 h, $506 + $437 = $943 → the decision must be MEETS now.
+    expect($("decision-chip").textContent).toContain("MEETS");
+    expect($("proof-totals").textContent).toContain("82 hours");
+    expect($("proof-totals").textContent).toContain("$943");
+  });
+
+  it("Check my status is disabled while /ai proof reads are pending, then decides with the sum", async () => {
+    aiMode = "slow";
+    factsCall = 0;
+    const btn = $("check-status") as HTMLButtonElement;
+
+    // Start stub 1, then stub 2, both still in flight.
+    $("try-samples-proof").click();
+    sampleButton("Pay stub 1 (sample)").click();
+    await flush(1);
+    expect(btn.disabled).toBe(true);
+    expect(btn.textContent).toContain("Reading your proof");
+
+    $("try-samples-proof").click();
+    sampleButton("Pay stub 2 (sample)").click();
+    await flush(1);
+    expect(btn.disabled).toBe(true);
+    expect($("proof-status").textContent).toContain("reading your proof");
+    // Clicking a disabled Check my status decides nothing.
+    const chipBefore = $("decision-chip").textContent;
+    btn.click();
+    expect($("decision-chip").textContent).toBe(chipBefore);
+
+    // Both reads done → button re-enabled → summed decision.
+    await flush(400);
+    expect(btn.disabled).toBe(false);
+    expect(btn.textContent).toContain("Check my status");
+    $("check-status").click();
+    await flush(1);
+    expect(activeStep()).toBe("step3");
+    expect($("decision-chip").textContent).toContain("MEETS");
+    aiMode = "ok";
+  });
+});
+
 describe("sample flow wiring (deployed-bug regression)", () => {
   it("clicking 'Try with sample documents' opens the sample sheet", () => {
     $("try-samples").click();
@@ -149,15 +254,19 @@ describe("sample flow wiring (deployed-bug regression)", () => {
 
   it("shows a clear on-page error when the /ai call fails", async () => {
     aiMode = "fail";
-    $("try-samples").click();
-    sampleButton("Notice — Louisiana (sample)").click();
-    await flush();
-    const banner = $("error-banner");
-    expect(banner.classList.contains("hidden")).toBe(false);
-    expect(banner.textContent).toContain("AI binding is not configured");
-    expect(activeStep()).toBe("step1"); // no step change on failure
-    aiMode = "ok";
-    factsCall = 0;
+    const stepBefore = activeStep();
+    try {
+      $("try-samples").click();
+      sampleButton("Notice — Louisiana (sample)").click();
+      await flush();
+      const banner = $("error-banner");
+      expect(banner.classList.contains("hidden")).toBe(false);
+      expect(banner.textContent).toContain("AI binding is not configured");
+      expect(activeStep()).toBe(stepBefore); // no step change on failure
+    } finally {
+      aiMode = "ok";
+      factsCall = 0;
+    }
   });
 
   it("runs the full 5-step flow from the bundled samples", async () => {
@@ -170,17 +279,21 @@ describe("sample flow wiring (deployed-bug regression)", () => {
     expect($("notice-fields").textContent).toContain("LA-100234");
     expect($("countdown").style.display).toBe("block");
 
-    // Step 2: both pay stubs via /ai.
+    // Step 2: both pay stubs at once via the "Use all sample proof" button.
     $("to-step2").click();
     expect(activeStep()).toBe("step2");
-    $("try-samples-proof").click();
-    sampleButton("Pay stub 1 (sample)").click();
-    await flush();
-    expect(aiCalls[aiCalls.length - 1]!.task).toBe("facts");
-    $("try-samples-proof").click();
-    sampleButton("Pay stub 2 (sample)").click();
-    await flush();
+    $("use-all-samples").click();
+    await flush(150);
+    expect(factsCall).toBe(2);
     expect($("proof-status").textContent).toContain("2 proof documents");
+    // Running proof list: one entry per stub, with hours and pay.
+    const items = Array.from(document.querySelectorAll("#proof-list li"));
+    expect(items.length).toBe(2);
+    expect(items[0]!.textContent).toContain("Pay stub 1 (sample) — 44 hours, $506 pay");
+    expect(items[1]!.textContent).toContain("Pay stub 2 (sample) — 38 hours, $437 pay");
+    expect($("proof-totals").textContent).toContain("82 hours");
+    expect($("proof-totals").textContent).toContain("$943");
+    expect($("use-all-samples").textContent).toContain("Use all sample proof");
 
     // Step 3: evaluate (44 + 38 = 82 hours → MEETS work-hours; $506+$437=$943 → MEETS income).
     $("check-status").click();
@@ -196,7 +309,7 @@ describe("sample flow wiring (deployed-bug regression)", () => {
 
     // Step 4: LA form filled on the served template + .ics reminders.
     $("to-step4").click();
-    await flush(400);
+    await flush(2000);
     expect(activeStep()).toBe("step4");
     expect($("form-status").textContent).toContain("ready");
     expect($("form-status").textContent).toContain("state's own form");

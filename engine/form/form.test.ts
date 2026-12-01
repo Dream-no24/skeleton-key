@@ -210,5 +210,5 @@ describe("Property 4: fillForm never throws on partial facts", () => {
       }),
       { numRuns: 100 }
     );
-  });
+  }, 30000); // pdf-lib over 100 runs can exceed the default 5 s under load
 });
