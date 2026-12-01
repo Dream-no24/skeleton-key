@@ -20,6 +20,7 @@
     "@types/node": "^26.6.11",
     "esbuild": "^0.24.0",
     "fast-check": "^3.22.0",
+    "jsdom": "^31.0.1",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
   }

@@ -49,6 +49,17 @@ const state: AppState = {
 const $ = <T extends HTMLElement>(id: string): T =>
   document.getElementById(id) as T;
 
+function showError(message: string): void {
+  const el = $("error-banner");
+  el.textContent = message;
+  el.classList.remove("hidden");
+  el.scrollIntoView();
+}
+
+function hideError(): void {
+  $("error-banner").classList.add("hidden");
+}
+
 function showStep(step: number): void {
   state.step = step as AppState["step"];
   for (const el of Array.from(document.querySelectorAll<HTMLElement>(".step"))) {
@@ -84,14 +95,33 @@ function renderCountdown(): void {
 
 async function callAi(task: "explain" | "facts", file: File): Promise<string> {
   const imageBase64 = await fileToBase64(file);
-  const response = await fetch("/api/ai", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ task, imageBase64, mimeType: file.type || "image/png" }),
-  });
-  const data = (await response.json()) as { text?: string; error?: string };
-  if (typeof data.text !== "string") {
-    throw new Error(data.error ?? "The reading service did not answer.");
+  let response: Response;
+  try {
+    // The only network call: this app's own Cloudflare Pages Function at /ai.
+    response = await fetch("/ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ task, imageBase64, mimeType: file.type || "image/png" }),
+    });
+  } catch {
+    throw new Error(
+      "We could not reach the reading service. Check your internet, then try again."
+    );
+  }
+  let data: { text?: string; error?: string };
+  try {
+    data = (await response.json()) as { text?: string; error?: string };
+  } catch {
+    throw new Error(
+      "The reading service did not answer. Please wait a moment and try again."
+    );
+  }
+  if (!response.ok || typeof data.text !== "string") {
+    throw new Error(
+      data.error
+        ? `The reading service said: ${data.error}`
+        : "The reading service did not answer. Please try again."
+    );
   }
   return data.text;
 }
@@ -118,7 +148,7 @@ async function processNotice(file: File, sampleDoc?: SampleDoc): Promise<void> {
     <p class="kv"><b>How to answer:</b> ${escapeHtml(explanation.howToRespond || "—")}</p>
   `;
   $("notice-result").classList.remove("hidden");
-  if (explanation.caseId) state.facts.caseId = explanation.caseId;
+  if (explanation.caseId) nonProofFacts.caseId = explanation.caseId;
   renderCountdown();
 }
 
@@ -170,26 +200,76 @@ function renderManualFields(): void {
   }
 }
 
+/** Facts that come from the notice or from the user's own typing (not proofs). */
+const nonProofFacts: Facts = {};
+
+/** Per-document proof facts, keyed by the sample doc file (or file name+size). */
+const proofContributions = new Map<string, Facts>();
+
+/** Numeric Facts that must be summed across several proof documents. */
+const SUMMED_NUMERIC_FACTS = new Set([
+  "workHoursThisMonth",
+  "communityServiceHoursThisMonth",
+  "workProgramHoursThisMonth",
+  "combinedQualifyingHoursThisMonth",
+  "monthlyIncome",
+  "sixMonthAverageMonthlyIncome",
+]);
+
+function mergeFacts(): void {
+  const merged: Record<string, unknown> = { ...nonProofFacts };
+  // Sum numeric facts across every processed proof document.
+  const sums: Record<string, number> = {};
+  for (const ext of proofContributions.values()) {
+    for (const [k, v] of Object.entries(definedOnly(ext))) {
+      if (SUMMED_NUMERIC_FACTS.has(k) && typeof v === "number") {
+        sums[k] = (sums[k] ?? 0) + v;
+      }
+    }
+  }
+  // Non-numeric (and not-yet-known) facts from the latest proofs.
+  for (const ext of proofContributions.values()) {
+    for (const [k, v] of Object.entries(definedOnly(ext))) {
+      if (SUMMED_NUMERIC_FACTS.has(k)) continue;
+      if (v !== undefined && merged[k] === undefined) merged[k] = v;
+    }
+  }
+  // Typed values win; otherwise use the summed proof hours and income.
+  for (const [k, s] of Object.entries(sums)) {
+    if (merged[k] === undefined) merged[k] = s;
+  }
+  state.facts = merged as Facts;
+}
+
 function collectManualFacts(): void {
   for (const input of Array.from(document.querySelectorAll<HTMLInputElement>(
     "#manual-facts input[data-facts-key]"
   ))) {
     const key = input.dataset.factsKey as keyof Facts & string;
     if (input.type === "checkbox") {
-      if (input.checked) (state.facts as Record<string, unknown>)[key] = true;
+      if (input.checked) (nonProofFacts as Record<string, unknown>)[key] = true;
     } else if (input.type === "number" && input.value !== "") {
       const n = Number(input.value);
-      if (Number.isFinite(n)) (state.facts as Record<string, unknown>)[key] = n;
+      if (Number.isFinite(n)) (nonProofFacts as Record<string, unknown>)[key] = n;
     } else if (input.type === "text" && input.value !== "") {
-      (state.facts as Record<string, unknown>)[key] = input.value;
+      (nonProofFacts as Record<string, unknown>)[key] = input.value;
     }
   }
+  mergeFacts();
 }
 
-async function processProof(file: File): Promise<void> {
+async function processProof(file: File, sampleDoc?: SampleDoc): Promise<void> {
   const text = await callAi("facts", file);
   const extracted = parseFactsResponse(text);
-  state.facts = { ...extracted, ...definedOnly(state.facts) };
+  const key = sampleDoc ? sampleDoc.file : `${file.name}:${file.size}`;
+  proofContributions.set(key, extracted);
+  mergeFacts();
+  const status = $("proof-status");
+  status.textContent =
+    proofContributions.size === 1
+      ? "We read 1 proof document. Check your numbers below, then press Check my status."
+      : `We read ${proofContributions.size} proof documents. Hours are added together.`;
+  status.classList.remove("hidden");
 }
 
 function definedOnly(facts: Facts): Facts {
@@ -279,18 +359,34 @@ function renewalDate(deadline: Date): Date {
   return d;
 }
 
+async function loadLaTemplate(): Promise<Uint8Array | undefined> {
+  // The official LA form template is served from this app (no third party).
+  try {
+    const response = await fetch("/forms/la-verification-form.pdf");
+    if (!response.ok) return undefined;
+    return new Uint8Array(await response.arrayBuffer());
+  } catch {
+    return undefined;
+  }
+}
+
 async function buildForm(): Promise<void> {
   const status = $("form-status");
   try {
     // Dynamic import keeps pdf-lib out of the initial page-load bundle.
     const { fillForm } = await import("../../../engine/form/index.js");
-    const bytes = await fillForm(state.facts, state.stateCode ?? "LA");
+    const template =
+      state.stateCode === "LA" ? await loadLaTemplate() : undefined;
+    const bytes = await fillForm(state.facts, state.stateCode ?? "LA", template);
     const blob = new Blob([bytes as BlobPart], { type: "application/pdf" });
     state.pdfBlobUrl = URL.createObjectURL(blob);
     const link = $<HTMLAnchorElement>("download-form");
     link.href = state.pdfBlobUrl;
     status.textContent =
-      `Your form is ready (${Math.max(1, Math.round(blob.size / 1024))} kB). Nothing was sent anywhere.`;
+      `Your form is ready (${Math.max(1, Math.round(blob.size / 1024))} kB).` +
+      (template
+        ? " It is the state's own form, filled in. Nothing was sent anywhere."
+        : " We could not load the state form template, so this is a plain page. Nothing was sent anywhere.");
     $("form-actions").classList.remove("hidden");
 
     navWarning = createNavWarning();
@@ -350,6 +446,7 @@ function closeSampleSheet(): void {
 }
 
 async function useSampleDoc(doc: SampleDoc): Promise<void> {
+  hideError();
   try {
     const file = await loadSampleFile(doc);
     if (doc.kind === "notice") {
@@ -357,13 +454,13 @@ async function useSampleDoc(doc: SampleDoc): Promise<void> {
       showStep(1); // stay on step 1; result card appears below
       $("notice-result").scrollIntoView({ behavior: "smooth" });
     } else {
-      await processProof(file);
-      window.alert("We read the sample proof. Check your numbers below, then press Check my status.");
+      await processProof(file, doc);
+      $("proof-status").scrollIntoView({ behavior: "smooth" });
     }
   } catch (err) {
-    window.alert(
-      err instanceof Error ? err.message : "Could not load the sample document."
-    );
+    const message =
+      err instanceof Error ? err.message : "Could not load the sample document.";
+    showError(`We could not use that sample. ${message}`);
   }
 }
 
@@ -395,20 +492,35 @@ function init(): void {
   // Real file picks (production mode only; disabled in Sample_Mode).
   noticeInput.addEventListener("change", async () => {
     const file = noticeInput.files?.[0];
-    if (file) await processNotice(file);
+    if (!file) return;
+    try {
+      await processNotice(file);
+      $("notice-result").scrollIntoView({ behavior: "smooth" });
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "We could not read that notice.");
+    }
   });
   proofInput.addEventListener("change", async () => {
     const file = proofInput.files?.[0];
-    if (file) await processProof(file);
+    if (!file) return;
+    try {
+      await processProof(file);
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "We could not read that proof.");
+    }
   });
 
   $("try-samples").addEventListener("click", () => openSampleSheet("notice"));
   $("try-samples-proof").addEventListener("click", () => openSampleSheet("proof"));
   $("close-sheet").addEventListener("click", closeSampleSheet);
 
-  $("to-step2").addEventListener("click", () => showStep(2));
+  $("to-step2").addEventListener("click", () => {
+    hideError();
+    showStep(2);
+  });
 
   $("check-status").addEventListener("click", () => {
+    hideError();
     collectManualFacts();
     state.decision = evaluate(state.facts);
     renderDecision();
@@ -417,12 +529,14 @@ function init(): void {
   });
 
   $("to-step4").addEventListener("click", () => {
+    hideError();
     showStep(4);
     void buildForm();
     buildReminders();
   });
 
   $("to-step5").addEventListener("click", () => {
+    hideError();
     showStep(5);
     renderRoutes($("routes-final"));
   });

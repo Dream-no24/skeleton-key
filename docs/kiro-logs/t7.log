@@ -1,0 +1,253 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] List app files and package.json
+[tool] Find sample wiring references
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] List public, functions, scripts dirs
+[tool] Check button ids and build script
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Inspect dist and index script tags
+[tool] status: Completed
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check built assets and function
+[tool] Check sample mode flag source
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Inspect built main.js contents
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Extract try-samples wiring from bundle
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Inspect element ids referenced in bundle
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check sample mode flag in bundle
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check deploy dir and Pages Function
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check jsdom availability and root scripts
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Install jsdom dev dependency
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run dist repro in jsdom
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check bundle imports
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check headers and size-check
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read form module
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Find template PDF and references
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Let me reproduce the flow with a jsdom test against the source.
+[tool] Check vitest config and existing tests
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read extractors
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Verify openSampleSheet in bundle
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Verify openSampleSheet in bundle
+[tool] Verify openSampleSheet in bundle
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check git state
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Confirm flag never set in bundle
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Confirm flag never set in bundle
+[tool] Read prompts
+[tool] Check facts keys usage
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Check nav-warning and template PDF
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+Now I'll implement the fixes. First, `main.ts`:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now `index.html`:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Hook check on `apps/medicaid-work/public/index.html` (including my in-progress edits):
+
+1. **"Not an official decision" banner**: Present. The sticky top `#banner` shows "SAMPLE DEMO — do not upload real documents · Not an official decision" on every screen, and Step 3 repeats it inline. Steps 4–5 rely on the sticky banner only; acceptable, but an inline repeat on Step 4 (form ready) would be stronger.
+2. **"Do not upload real documents"**: Present next to both file inputs (`#notice-note`, `#proof-note`). They unhide only when Sample_Mode is active — that flag is exactly what the build bug broke, and I'm fixing it (see below). The sample-mode bottom sheet does not repeat the warning; minor gap since it offers only bundled samples.
+3. **Reading level**: The text I added ("We could not reach the reading service. Check your internet, then try again.") is fine. One phrase worth simplifying: "The reading service did not answer (HTTP 404)" — I'll drop the HTTP code from the user-facing string.
+
+Continuing the fix. Simplifying that message, then adding the proof-status element and the Sample_Mode flag:
+[tool] Replace in File
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Completed
+[tool] status: Completed
+Hook check (second save, includes the new `#proof-status` line):
+
+1. "Not an official decision": still present via the persistent sticky banner plus the inline repeat on Step 3. No change.
+2. "Do not upload real documents": present at both file inputs; unchanged. The new `#proof-status` line is a status message, not a file input, so no warning needed there.
+3. Reading level: the new line "We read 1 proof document. Check your numbers below, then press Check my status." is 6th-grade appropriate. "Hours are added together." is fine.
+
+Continuing. Now add the Sample_Mode flag (the root cause of the demo gates being off), error-banner styling, and the inline script:
+[tool] Replace in File
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Completed
+[tool] status: Completed
+Hook check (third save — flag script + error banner styles added):
+
+1. "Not an official decision": present, unchanged (sticky banner + Step 3 inline).
+2. "Do not upload real documents": present at both file inputs. The new inline flag script does not affect it. With the flag now set on the page, the notes will actually display and the real-upload inputs get disabled.
+3. Reading level: the flag comment and error banner styles are not user-facing; no new user-facing strings were added in this save. All clean.
+
+Now the build script: remove the ineffective `define`, copy the LA form template into the build, and fix the entry-name assumption (esbuild names the entry `main.js`, fine):
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Typecheck the app
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check routes and reminders APIs
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now the jsdom flow test:
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run the new flow test
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Pending
+[tool] status: Completed
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run the flow test again
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+All three tests pass. Now the full suite, rebuild, and size check:
+[tool] Run the whole test suite
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Rebuild, size check, verify bundle
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Remove temporary repro script
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Found and fixed. Three defects were breaking the deployed sample flow:
+
+1. **Wrong endpoint.** `callAi` POSTed to `/api/ai`, but the Pages Function is served at `/ai` (`functions/ai.ts` → route `/ai`). The 404 HTML failed `response.json()`, the rejection was swallowed into a cryptic alert, and the flow never advanced. Now it POSTs `/ai`, checks `response.ok`, and surfaces a plain-language error in a new `#error-banner` on the page instead of an alert.
+
+2. **Sample_Mode flag never set in the build.** esbuild's `define: { "globalThis.__SAMPLE_MODE__": "true" }` only replaces the literal expression `globalThis.__SAMPLE_MODE__`, which never appears in the source (it reads the flag off a parameter). So the deployed bundle always ran with sample mode off: no "Do not upload real documents" notes, no input gating. Fixed by setting `window.__SAMPLE_MODE__ = true` via an inline script in `index.html`; the dead define is removed from the build script.
+
+3. **LA form filled on blank pages.** `buildForm` never passed the template, so it produced 10 empty pages. The build now copies `docs/sources/la-verification-form.pdf` to `dist/forms/la-verification-form.pdf`, and `buildForm` fetches it and passes the bytes to `fillForm` (falling back to a plain page with a note if the fetch fails).
+
+Also fixed while there: proof facts from multiple pay stubs now sum (hours/income) per document instead of the first stub's values silently winning, and every step transition clears stale errors.
+
+**Test:** `apps/medicaid-work/src/main-flow.test.ts` (jsdom) loads the real `index.html` body, imports `main.js`, and asserts: the `#try-samples` click opens the sheet; a failing `/ai` call shows the error banner with no step change; and the full flow runs — notice via `/ai` (task `explain`), both pay stubs via `/ai` (task `facts`), evaluate → MEETS at 84 hours, LA form filled on the served template (`blob:` download, "state's own form" note), routes, and `.ics` hrefs.
+
+**Validation:** 37 files / 262 tests pass; `npm run build` rebuilt `dist` (initial chunk 9.3 kB gzipped, under the 100 kB gate); bundle confirmed to call `fetch("/ai")`, contain the flag read, and ship the template PDF. Not deployed or pushed, as requested.
