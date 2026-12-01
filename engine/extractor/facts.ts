@@ -1,7 +1,7 @@
 import type { Facts } from "../types.js";
 import type { AIProvider, AIImageRequest } from "./ai-provider.js";
 import { buildFactsPrompt } from "./prompts.js";
-import { ExtractionError } from "./notice.js";
+import { ExtractionError, prepareRawText } from "./notice.js";
 
 /**
  * Extract the first balanced `{...}` block from a string, handling nested braces.
@@ -29,8 +29,8 @@ function extractFirstJsonObject(text: string): string | null {
  * - never throws
  */
 export function parseFactsResponse(raw: string): Facts {
-  // Strip code fences
-  const stripped = raw.replace(/```[a-z]*\n?/gi, "").trim();
+  // Strip code fences and unwrap quoted-string wrappers (double encoding)
+  const stripped = prepareRawText(raw);
   const jsonStr = extractFirstJsonObject(stripped);
 
   if (!jsonStr) return {};

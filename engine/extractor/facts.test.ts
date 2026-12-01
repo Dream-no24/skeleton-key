@@ -91,6 +91,30 @@ describe("parseFactsResponse", () => {
     expect(facts.ageYears).toBe(25);
     expect(facts.memberName).toBe("Alex");
   });
+
+  it("unwraps a double-encoded JSON string (model returned a quoted string)", () => {
+    const inner = JSON.stringify({
+      workHoursThisMonth: 44,
+      monthlyIncome: 900,
+      caseId: "SAMPLE-4471-23",
+    });
+    const raw = JSON.stringify(inner);
+    const facts = parseFactsResponse(raw);
+    expect(facts.workHoursThisMonth).toBe(44);
+    expect(facts.monthlyIncome).toBe(900);
+    expect(facts.caseId).toBe("SAMPLE-4471-23");
+  });
+
+  it("unwraps a fenced, double-encoded JSON string", () => {
+    const inner = JSON.stringify({
+      workHoursThisMonth: 52,
+      monthlyIncome: 1200,
+    });
+    const raw = "```json\n" + JSON.stringify(inner) + "\n```";
+    const facts = parseFactsResponse(raw);
+    expect(facts.workHoursThisMonth).toBe(52);
+    expect(facts.monthlyIncome).toBe(1200);
+  });
 });
 
 describe("extractFacts", () => {

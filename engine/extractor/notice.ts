@@ -40,8 +40,33 @@ function coerceStringOrNull(val: unknown): string | null {
 }
 
 /**
+ * Normalize raw model output before object extraction:
+ * - strips code fences (```json ... ``` or ``` ... ```)
+ * - unwraps JSON-encoded strings: some model runs return the object as a
+ *   quoted JSON string (double encoding, sometimes inside fences), so we
+ *   JSON.parse the whole text and keep unwrapping while it decodes to a
+ *   string. Never throws; returns the best-effort text.
+ */
+export function prepareRawText(raw: string): string {
+  let text = raw.replace(/```[a-z]*\n?/gi, "").trim();
+  for (let depth = 0; depth < 5; depth++) {
+    if (!text.startsWith('"')) break;
+    let decoded: unknown;
+    try {
+      decoded = JSON.parse(text);
+    } catch {
+      break;
+    }
+    if (typeof decoded !== "string") break;
+    text = decoded.trim();
+  }
+  return text;
+}
+
+/**
  * Parse the raw model output into a NoticeExplanation.
- * Strips code fences, finds the first balanced `{...}`, coerces fields.
+ * Strips code fences and quoted-string wrappers, finds the first balanced
+ * `{...}`, coerces fields.
  * Missing or malformed values become null (never undefined, never a throw).
  * rawText is always the original raw string.
  */
@@ -49,8 +74,7 @@ export function parseNoticeResponse(raw: string): NoticeExplanation {
   // rawText is always the original input, regardless of parsing success
   const rawText = raw;
 
-  // Strip code fences (```json ... ``` or ``` ... ```)
-  const stripped = raw.replace(/```[a-z]*\n?/gi, "").trim();
+  const stripped = prepareRawText(raw);
 
   const jsonStr = extractFirstJsonObject(stripped);
 

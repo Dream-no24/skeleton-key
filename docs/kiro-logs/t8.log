@@ -1,0 +1,167 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Explore repo layout and parser locations
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Find client AI call sites
+[tool] status: Completed
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Locate facts parser
+[tool] status: Completed
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Read Pages Function source
+[tool] status: Completed
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] Check app package and usage of engine extractors
+[tool] status: Completed
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check git state and test stub
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Read provider interface and test head
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Inspect built dist bundle for parsing
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run repo build to see task layout
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Inspect build script and app dir
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run main-flow integration test
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check index.html wiring
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check if dist is tracked or ignored
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check history of parsing in main.ts
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The source already wires the parsers, so the live failure must come from an encoding the parsers don't handle. Let me test candidate shapes of the `text` field against `parseNoticeResponse`.
+[tool] Test parser behavior on encoding variants
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Test parser behavior on encoding variants
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run encoding probe
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Check first-commit client parsing
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] View old client AI handling
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The parsers fail only on a double-encoded `text` value (a JSON string of a JSON string), which matches the live symptom. Let me see the test harness before fixing.
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+The failing shape is a double-encoded `text` value (the model returned a quoted JSON string). The client already routes both tasks through the engine parsers, so the fix is to make those parsers unwrap encoded strings. Implementing now.
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] List existing extractor test cases
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] View fence-strip test cases
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Adding engine regression tests for the encoded-string shapes.
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Re-run probe and extractor tests
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Engine side done. Now the app-level regression test. Let me check how proof facts accumulate first.
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run new app regression test
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run full test suite
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Typecheck and rebuild bundle
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Verify bundle, remove temp probe, show diff
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Confirm unwrap loop present in bundle
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Fixed. The client (`main.ts`) already routed both `/ai` tasks through `parseNoticeResponse` / `parseFactsResponse`; the actual failure was in those parsers: the live `text` value arrived as a quoted JSON string (double-encoded, sometimes code-fenced), and the parsers' fence-strip + brace-extract left `\"`-escaped keys for `JSON.parse`, so every field fell back to null — producing "What they ask: —, Deadline: not stated, Case ID: not stated".
+
+Changes:
+- `engine/extractor/notice.ts` — new `prepareRawText`: strips code fences, then repeatedly `JSON.parse`s while the text is a quoted string (up to 5 levels), so double/triple-encoded output unwraps to the real object.
+- `engine/extractor/facts.ts` — same preparation before extraction.
+- `apps/medicaid-work/src/ai-text-parse.test.ts` — jsdom regression test using the exact response shape (`{"text": "<JSON string>"}` with the live values: request, deadline 2026-12-24, caseId SAMPLE-4471-23, state LA), covering plain, fenced, double-encoded, and fenced-double-encoded explain variants plus a facts variant, asserting the UI renders the values and the decision evaluates to MEETS.
+
+Verification: probe against all encoding variants now parses (double-encoded previously returned defaults); full suite 271 tests / 38 files pass; `tsc --noEmit` clean; `npm run build` rebuilt `dist` with the unwrap loop in `main.js`. No deploy or push, temp files removed.

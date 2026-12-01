@@ -47,6 +47,36 @@ describe("parseNoticeResponse", () => {
     expect(result.request).toBe("Do the thing.");
   });
 
+  it("unwraps a double-encoded JSON string (model returned a quoted string)", () => {
+    const inner = JSON.stringify({
+      request: "Send proof of work hours.",
+      deadlineDate: "2026-12-24",
+      caseId: "SAMPLE-4471-23",
+      state: "LA",
+      howToRespond: "Mail, fax, or bring the form in.",
+    });
+    const raw = JSON.stringify(inner); // the whole output is a quoted string
+    const result = parseNoticeResponse(raw);
+    expect(result.request).toBe("Send proof of work hours.");
+    expect(result.deadlineDate).toBe("2026-12-24");
+    expect(result.caseId).toBe("SAMPLE-4471-23");
+    expect(result.state).toBe("LA");
+  });
+
+  it("unwraps a fenced, double-encoded JSON string", () => {
+    const inner = JSON.stringify({
+      request: "Send proof.",
+      deadlineDate: "2026-12-24",
+      caseId: "SAMPLE-4471-23",
+      state: "LA",
+      howToRespond: "Mail it.",
+    });
+    const raw = "```json\n" + JSON.stringify(inner) + "\n```";
+    const result = parseNoticeResponse(raw);
+    expect(result.deadlineDate).toBe("2026-12-24");
+    expect(result.caseId).toBe("SAMPLE-4471-23");
+  });
+
   it("sets rawText to original raw string even on bad input", () => {
     const raw = "{}garbage";
     const result = parseNoticeResponse(raw);
