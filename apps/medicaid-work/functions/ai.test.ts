@@ -68,6 +68,7 @@ describe("onRequestPost (Pages Function)", () => {
             ],
           },
         ],
+        max_tokens: 600,
       }
     );
   });

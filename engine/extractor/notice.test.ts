@@ -23,6 +23,30 @@ describe("parseNoticeResponse", () => {
     expect(result.rawText).toBe(raw);
   });
 
+  it("salvages fields from a truncated JSON output (token-limit cutoff)", () => {
+    const raw =
+      '{"request": "x", "deadlineDate": "2026-12-24", "caseId": "SAMPLE-4471-23", "state": "LA", "rawText": "SAMPLE DOC...';
+    const result = parseNoticeResponse(raw);
+    expect(result.request).toBe("x");
+    expect(result.deadlineDate).toBe("2026-12-24");
+    expect(result.caseId).toBe("SAMPLE-4471-23");
+    expect(result.state).toBe("LA");
+    expect(result.howToRespond).toBe("");
+    expect(result.rawText).toBe(raw);
+  });
+
+  it("salvages fields from a truncated fenced JSON output", () => {
+    const raw =
+      '```json\n{"request": "Send proof of work hours.", "deadlineDate": "2026-12-24", "caseId": "SAMPLE-4471-23", "state": "LA", "howToResp';
+    const result = parseNoticeResponse(raw);
+    expect(result.request).toBe("Send proof of work hours.");
+    expect(result.deadlineDate).toBe("2026-12-24");
+    expect(result.caseId).toBe("SAMPLE-4471-23");
+    expect(result.state).toBe("LA");
+    // howToRespond was cut off mid-string: dropped, not half-kept
+    expect(result.howToRespond).toBe("");
+  });
+
   it("returns all-null/empty shape (without throwing) for malformed JSON", () => {
     const raw = "not json at all !!!";
     const result = parseNoticeResponse(raw);

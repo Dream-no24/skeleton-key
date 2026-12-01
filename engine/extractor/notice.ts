@@ -64,9 +64,54 @@ export function prepareRawText(raw: string): string {
 }
 
 /**
+ * Salvage key/value pairs from truncated (unparseable) JSON text, keeping
+ * scalars (string, number, boolean) intact. Used when the model output is
+ * cut off at the token limit, so the JSON never closes.
+ * A key whose string value is itself truncated (no closing quote) is
+ * dropped — partial values are worse than none.
+ */
+export function salvageJsonScalars(
+  text: string,
+  keys: readonly string[]
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of keys) {
+    const re = new RegExp(
+      `"${key}"\\s*:\\s*("(?:[^"\\\\]|\\\\.)*"|null|true|false|-?\\d+(?:\\.\\d+)?)`,
+      "s"
+    );
+    const m = re.exec(text);
+    if (!m || m[1] === undefined) continue;
+    const v = m[1];
+    if (v === "null") continue;
+    if (v === "true") {
+      out[key] = true;
+      continue;
+    }
+    if (v === "false") {
+      out[key] = false;
+      continue;
+    }
+    if (v.startsWith('"')) {
+      try {
+        out[key] = JSON.parse(v) as string;
+      } catch {
+        // skip malformed escape sequences
+      }
+      continue;
+    }
+    const n = Number(v);
+    if (isFinite(n)) out[key] = n;
+  }
+  return out;
+}
+
+/**
  * Parse the raw model output into a NoticeExplanation.
  * Strips code fences and quoted-string wrappers, finds the first balanced
- * `{...}`, coerces fields.
+ * `{...}`, coerces fields. If the JSON is truncated (no balanced block or
+ * JSON.parse fails), known keys are salvaged with a regex from the partial
+ * text so a token-limit cutoff still yields the fields emitted before it.
  * Missing or malformed values become null (never undefined, never a throw).
  * rawText is always the original raw string.
  */
@@ -78,28 +123,30 @@ export function parseNoticeResponse(raw: string): NoticeExplanation {
 
   const jsonStr = extractFirstJsonObject(stripped);
 
-  // Default all-null shape
-  const defaults: NoticeExplanation = {
-    request: "",
-    deadlineDate: null,
-    caseId: null,
-    state: null,
-    howToRespond: "",
-    rawText,
-  };
+  const noticeKeys = [
+    "request",
+    "deadlineDate",
+    "caseId",
+    "state",
+    "howToRespond",
+  ] as const;
 
-  if (!jsonStr) return defaults;
+  let obj: Record<string, unknown> | null = null;
 
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(jsonStr);
-  } catch {
-    return defaults;
+  if (jsonStr) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch {
+      parsed = null;
+    }
+    if (typeof parsed === "object" && parsed !== null) {
+      obj = parsed as Record<string, unknown>;
+    }
   }
 
-  if (typeof parsed !== "object" || parsed === null) return defaults;
-
-  const obj = parsed as Record<string, unknown>;
+  // Truncated output: salvage what closed cleanly before the cutoff.
+  if (!obj) obj = salvageJsonScalars(stripped, noticeKeys);
 
   return {
     request: coerceStringOrNull(obj["request"]) ?? "",
@@ -122,6 +169,7 @@ export async function explainNotice(
   const req: AIImageRequest = {
     ...image,
     prompt: buildNoticePrompt(),
+    maxTokens: 600,
   };
   let raw: string;
   try {

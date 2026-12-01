@@ -84,6 +84,29 @@ describe("parseFactsResponse", () => {
     expect(() => parseFactsResponse("not json!!!")).not.toThrow();
   });
 
+  it("salvages fields from a truncated JSON output (token-limit cutoff)", () => {
+    const raw =
+      '{"workHoursThisMonth": 80, "monthlyIncome": 1240, "caseId": "SAMPLE-4471-23", "state": "LA", "rawText": "SAMPLE DOC...';
+    const facts = parseFactsResponse(raw);
+    expect(facts.workHoursThisMonth).toBe(80);
+    expect(facts.monthlyIncome).toBe(1240);
+    expect(facts.caseId).toBe("SAMPLE-4471-23");
+    // rawText is not a Facts key; state is a string Facts key but the model
+    // emits it only for notices — absent from Facts regardless
+    expect("state" in facts).toBe(false);
+  });
+
+  it("salvages boolean and null fields from a truncated JSON output", () => {
+    const raw =
+      '{"isPregnant": true, "ageYears": 31, "isInmateOfPublicInstitution": null, "memberName": "Sam';
+    const facts = parseFactsResponse(raw);
+    expect(facts.isPregnant).toBe(true);
+    expect(facts.ageYears).toBe(31);
+    expect("isInmateOfPublicInstitution" in facts).toBe(false);
+    // memberName was cut mid-string: dropped, not half-kept
+    expect("memberName" in facts).toBe(false);
+  });
+
   it("strips code fences and parses the inner JSON", () => {
     const inner = JSON.stringify({ ageYears: 25, memberName: "Alex" });
     const raw = "```json\n" + inner + "\n```";

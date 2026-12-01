@@ -73,6 +73,7 @@ export const onRequestPost = async (
       imageBase64: body.imageBase64,
       mimeType: body.mimeType,
       prompt: body.task === "explain" ? buildNoticePrompt() : buildFactsPrompt(),
+      maxTokens: 600,
     };
 
     const text =

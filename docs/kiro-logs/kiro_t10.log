@@ -1,0 +1,134 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The picture is clear. The prompt asks for full `rawText`, output truncates, JSON.parse fails, and the card renders defaults. I'll make the three fixes.
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now the salvage parser in `notice.ts`:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+Now update `notice.ts` with a scalar salvage helper and rewrite `facts.ts`:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now update `facts.ts`:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now add `maxTokens: 600` to the engine calls and the Pages Functions:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Run Command
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+Now add the truncated-payload tests:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now run tests and build:
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+All fixes are in, tests pass (38 files, 275 tests), and the build succeeded.
+
+**Changes:**
+
+1. **Prompts** (`engine/extractor/prompts.ts`) — removed `rawText` from the explain prompt and added "Keep the JSON short. Do not copy the notice text." The facts prompt never had a `rawText` field, so it's unchanged.
+
+2. **max_tokens 600** — set on the `AIImageRequest` in `engine/extractor/notice.ts` (`explainNotice`), `engine/extractor/facts.ts` (`extractFacts`), and the Pages Function `apps/medicaid-work/functions/ai.ts`; the provider already forwards `maxTokens` as `max_tokens` in the Workers AI call. Updated the Function's test to assert `max_tokens: 600`.
+
+3. **Tolerant parsing** — both `parseNoticeResponse` and `parseFactsResponse` now fall back to a regex salvage (`salvageJsonScalars` in `notice.ts`) when the JSON is truncated: each known key's value is recovered if it closed cleanly before the cutoff (strings, numbers, booleans; `null` skipped; a string cut mid-quote is dropped so no half-values survive). Facts salvage covers all 37 keys via a shared `factsKeys` list, then goes through the same type coercion as normal parsing.
+
+4. **Tests** — added the requested truncated-payload test for both parsers (exact payload `'{"request": "x", "deadlineDate": "2026-12-24", ... "rawText": "SAMPLE DOC...'` with no closing), plus a fenced-truncation case verifying that a field cut mid-string is dropped while earlier fields survive.

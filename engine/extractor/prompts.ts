@@ -24,10 +24,10 @@ Return ONLY a JSON object with these exact fields. Use null for any field you ca
   "deadlineDate": "The deadline date as a string (e.g., '2027-01-15'), or null if not found.",
   "caseId": "The case ID or case number from the notice, or null if not found.",
   "state": "The two-letter US state code (e.g., 'LA', 'NE'), or null if not found.",
-  "howToRespond": "How can the person respond or submit information? One or two short sentences.",
-  "rawText": "Copy all readable text from the notice here."
+  "howToRespond": "How can the person respond or submit information? One or two short sentences."
 }
 
+Keep the JSON short. Do not copy the notice text into your answer.
 Return only the JSON object. No extra text before or after.`;
 }
 

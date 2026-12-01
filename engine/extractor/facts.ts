@@ -1,7 +1,48 @@
 import type { Facts } from "../types.js";
 import type { AIProvider, AIImageRequest } from "./ai-provider.js";
 import { buildFactsPrompt } from "./prompts.js";
-import { ExtractionError, prepareRawText } from "./notice.js";
+import { ExtractionError, prepareRawText, salvageJsonScalars } from "./notice.js";
+
+/** Every Facts key the model may emit. Used by the truncated-output salvage. */
+const factsKeys: readonly string[] = [
+  "workHoursThisMonth",
+  "communityServiceHoursThisMonth",
+  "workProgramHoursThisMonth",
+  "educationEnrolledHalfTime",
+  "combinedQualifyingHoursThisMonth",
+  "monthlyIncome",
+  "isSeasonalWorker",
+  "sixMonthAverageMonthlyIncome",
+  "isFormerFosterYouth",
+  "isAmericanIndianOrAlaskaNative",
+  "isCaretakerOfChildUnder14",
+  "dependentChildAge",
+  "isCaretakerOfDisabledIndividual",
+  "isVeteranWithTotalDisabilityRating",
+  "isMedicallyFragile",
+  "isCompliantWithTANFWorkRequirements",
+  "isMemberOfSNAPHousehold",
+  "isExemptFromSNAPWorkRequirement",
+  "isInDrugAlcoholTreatment",
+  "isInmateOfPublicInstitution",
+  "isPregnant",
+  "isInPostpartumPeriod",
+  "ageYears",
+  "entitledToMedicarePartA",
+  "enrolledInMedicarePartB",
+  "isMandatoryCategoricallyNeedy",
+  "wasInmateInPriorThreeMonths",
+  "isInInpatientOrNursingCare",
+  "hardshipExemptionRequested",
+  "countyHasDisasterDeclarationOrHighUnemployment",
+  "isOnExtendedMedicalTravel",
+  "verificationType",
+  "consecutiveVerificationMonthsRequired",
+  "renewalMonthsProvided",
+  "stateHasDictatedSpecificMonths",
+  "caseId",
+  "memberName",
+];
 
 /**
  * Extract the first balanced `{...}` block from a string, handling nested braces.
@@ -33,18 +74,26 @@ export function parseFactsResponse(raw: string): Facts {
   const stripped = prepareRawText(raw);
   const jsonStr = extractFirstJsonObject(stripped);
 
-  if (!jsonStr) return {};
+  let obj: Record<string, unknown> | null = null;
 
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(jsonStr);
-  } catch {
-    return {};
+  if (jsonStr) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch {
+      parsed = null;
+    }
+    if (typeof parsed === "object" && parsed !== null) {
+      obj = parsed as Record<string, unknown>;
+    }
   }
 
-  if (typeof parsed !== "object" || parsed === null) return {};
-
-  const obj = parsed as Record<string, unknown>;
+  // Truncated output (token-limit cutoff): salvage the scalar keys that
+  // closed cleanly before the cutoff with a regex over the partial text.
+  if (!obj) {
+    obj = salvageJsonScalars(stripped, factsKeys);
+    if (Object.keys(obj).length === 0) return {};
+  }
 
   /**
    * Coerce helpers — each returns the right type or undefined.
@@ -148,6 +197,7 @@ export async function extractFacts(
   const req: AIImageRequest = {
     ...image,
     prompt: buildFactsPrompt(),
+    maxTokens: 600,
   };
   let raw: string;
   try {
