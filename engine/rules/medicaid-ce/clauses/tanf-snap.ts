@@ -1,4 +1,4 @@
-import type { Facts, ClauseResult } from "../../types.js";
+import type { Facts, ClauseResult } from "../../../types.js";
 
 /** SSA §1902(xx)(9)(A)(ii), exclusion 6 of 9 — compliant with TANF work requirements, or SNAP household member
  *  who is not exempt from the SNAP work requirement */

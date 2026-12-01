@@ -14,6 +14,8 @@ export interface AIImageRequest {
   imageBase64: string;
   /** Fully-rendered prompt, produced by engine/extractor/prompts.ts. */
   prompt: string;
+  /** MIME type of the image; defaults to image/jpeg when building the data URL. */
+  mimeType?: string;
   /** Optional max output tokens; provider applies its own default. */
   maxTokens?: number;
 }

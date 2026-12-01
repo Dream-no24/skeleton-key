@@ -15,7 +15,7 @@ interface PagesContext {
 
 function makeContext(
   body: unknown,
-  aiResponse = "mock response text"
+  aiContent = "mock response text"
 ): PagesContext {
   return {
     request: new Request("https://example.com/api/ai", {
@@ -25,9 +25,11 @@ function makeContext(
     }),
     env: {
       AI: {
-        run: vi.fn(async () => ({ response: aiResponse })),
+        run: vi.fn(async () => ({
+          choices: [{ message: { content: aiContent } }],
+        })),
       },
-      MODEL_ID: "@cf/meta/llama-3.2-11b-vision-instruct",
+      MODEL_ID: "@cf/mistralai/mistral-small-3.1-24b-instruct",
     },
   };
 }
@@ -49,11 +51,24 @@ describe("onRequestPost (Pages Function)", () => {
 
     expect(ctx.env.AI.run).toHaveBeenCalledOnce();
     expect(ctx.env.AI.run).toHaveBeenCalledWith(
-      "@cf/meta/llama-3.2-11b-vision-instruct",
-      expect.objectContaining({
-        image: "aGVsbG8=",
-        prompt: expect.stringContaining("Explain this notice"),
-      })
+      "@cf/mistralai/mistral-small-3.1-24b-instruct",
+      {
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: expect.stringContaining("plain-language helper"),
+              },
+              {
+                type: "image_url",
+                image_url: { url: "data:image/jpeg;base64,aGVsbG8=" },
+              },
+            ],
+          },
+        ],
+      }
     );
   });
 

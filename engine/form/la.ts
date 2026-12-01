@@ -1,6 +1,7 @@
 import type { CoordinateMap, FieldCoordinate } from "./index.js";
 import type { PDFDocument, PDFPage } from "pdf-lib";
 import type { Facts } from "../types.js";
+import { sanitizeWinAnsiText } from "./pdf.js";
 
 /**
  * Coordinate map for the Louisiana Medicaid Community Engagement Verification Form.
@@ -112,15 +113,17 @@ export function fillLA(doc: PDFDocument, facts: Facts): void {
   // Helper: draw text at a coordinate if the page and value both exist
   function text(fieldId: string, value: string | undefined): void {
     if (value === undefined || value === null) return;
+    const sanitized = sanitizeWinAnsiText(value);
+    if (sanitized.length === 0) return;
     const coord = LA_COORDINATE_MAP[fieldId];
     if (!coord) return;
     const p = page(coord.page);
     if (!p) return;
-    p.drawText(value, {
+    p.drawText(sanitized, {
       x: coord.x,
       y: coord.y,
       size: coord.size,
-      maxWidth: coord.maxWidth,
+      ...(coord.maxWidth !== undefined ? { maxWidth: coord.maxWidth } : {}),
     });
   }
 

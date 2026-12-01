@@ -1,4 +1,4 @@
-import type { Facts, ClauseResult } from "../../types.js";
+import type { Facts, ClauseResult } from "../../../types.js";
 
 /** SSA §1902(xx)(2)(F) — monthly income at or above the federal minimum wage × 80 hours
  *  (federal minimum wage threshold: $7.25 × 80 hours = $580) */

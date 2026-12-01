@@ -1,4 +1,4 @@
-import type { Facts, ClauseResult } from "../../types.js";
+import type { Facts, ClauseResult } from "../../../types.js";
 
 /** SSA §1902(xx)(2)(G) — seasonal worker whose 6-month average monthly income
  *  is at or above the federal minimum wage × 80 hours ($580) */

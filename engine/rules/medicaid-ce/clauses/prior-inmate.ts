@@ -1,4 +1,4 @@
-import type { Facts, ClauseResult } from "../../types.js";
+import type { Facts, ClauseResult } from "../../../types.js";
 
 /** SSA §1902(xx)(3) — was an inmate in the 3 months before the current month */
 export const SOURCE = "SSA §1902(xx)(3); CMS CIB 2025-12-08 p.6";

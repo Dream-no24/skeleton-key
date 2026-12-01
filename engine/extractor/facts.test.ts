@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import * as fc from "fast-check";
 import { parseFactsResponse, extractFacts } from "./facts.js";
 import { ExtractionError } from "./notice.js";
 import type { AIProvider, AIImageRequest } from "./ai-provider.js";
@@ -121,6 +122,67 @@ describe("extractFacts", () => {
     const req: AIImageRequest = { imageBase64: "x", prompt: "" };
     await expect(extractFacts(req, mockProvider)).rejects.toBeInstanceOf(
       ExtractionError
+    );
+  });
+});
+
+// Feature: notice-engine-medicaid, Property 9: Facts parsing uses undefined, never null
+describe("Property 9: parseFactsResponse never yields null and keeps types", () => {
+  const NUMBER_FIELDS = [
+    "workHoursThisMonth", "communityServiceHoursThisMonth", "workProgramHoursThisMonth",
+    "combinedQualifyingHoursThisMonth", "monthlyIncome", "sixMonthAverageMonthlyIncome",
+    "dependentChildAge", "ageYears", "consecutiveVerificationMonthsRequired",
+    "renewalMonthsProvided",
+  ];
+  const BOOLEAN_FIELDS = [
+    "educationEnrolledHalfTime", "isSeasonalWorker", "isFormerFosterYouth",
+    "isAmericanIndianOrAlaskaNative", "isCaretakerOfChildUnder14",
+    "isCaretakerOfDisabledIndividual", "isVeteranWithTotalDisabilityRating",
+    "isMedicallyFragile", "isCompliantWithTANFWorkRequirements",
+    "isMemberOfSNAPHousehold", "isExemptFromSNAPWorkRequirement",
+    "isInDrugAlcoholTreatment", "isInmateOfPublicInstitution", "isPregnant",
+    "isInPostpartumPeriod", "entitledToMedicarePartA", "enrolledInMedicarePartB",
+    "isMandatoryCategoricallyNeedy", "wasInmateInPriorThreeMonths",
+    "isInInpatientOrNursingCare", "hardshipExemptionRequested",
+    "countyHasDisasterDeclarationOrHighUnemployment", "isOnExtendedMedicalTravel",
+    "stateHasDictatedSpecificMonths",
+  ];
+  const STRING_FIELDS = ["caseId", "memberName"];
+
+  const allFields = [...NUMBER_FIELDS, ...BOOLEAN_FIELDS, ...STRING_FIELDS, "verificationType"];
+  const valueArb = fc.oneof(
+    fc.constant(null),
+    fc.constant(undefined),
+    fc.string({ maxLength: 12 }),
+    fc.integer({ min: -5, max: 500 }),
+    fc.boolean()
+  );
+  const responseArb = fc.record(
+    Object.fromEntries(allFields.map((f) => [f, valueArb])),
+    { withDeletedKeys: true }
+  ).map((rec) => JSON.stringify(rec));
+
+  it("never throws; present fields are typed or undefined; never null", () => {
+    fc.assert(
+      fc.property(responseArb, (json) => {
+        let facts: ReturnType<typeof parseFactsResponse> | null = null;
+        expect(() => {
+          facts = parseFactsResponse(json);
+        }).not.toThrow();
+        expect(facts).not.toBeNull();
+        const f = facts as unknown as Record<string, unknown>;
+        for (const key of allFields) {
+          const v = f[key];
+          expect(v).not.toBeNull();
+          if (NUMBER_FIELDS.includes(key)) expect(["number", "undefined"]).toContain(typeof v);
+          else if (BOOLEAN_FIELDS.includes(key)) expect(["boolean", "undefined"]).toContain(typeof v);
+          else if (STRING_FIELDS.includes(key)) expect(["string", "undefined"]).toContain(typeof v);
+          else {
+            expect(v === undefined || v === "application" || v === "renewal").toBe(true);
+          }
+        }
+      }),
+      { numRuns: 100 }
     );
   });
 });

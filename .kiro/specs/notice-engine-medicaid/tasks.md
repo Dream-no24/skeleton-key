@@ -341,7 +341,7 @@ must pass after every task.
 
 ### Milestone 6 — MCP server
 
-- [ ] 32. Scaffold the MCP server entry point and register all three tools
+- [x] 32. Scaffold the MCP server entry point and register all three tools
   - Create `mcp/index.ts` using `@modelcontextprotocol/sdk`; install the SDK as a dependency
   - Register three tools: `check_eligibility`, `explain_notice`, `fill_form` via
     `server.setRequestHandler(ListToolsRequestSchema, ...)`
@@ -349,7 +349,7 @@ must pass after every task.
   - The server uses `StdioServerTransport`; no Cloudflare Pages bindings anywhere in `mcp/`
   - _Requirements: 7.4, 7.5_
 
-- [ ] 33. Implement the `check_eligibility` tool with input validation
+- [x] 33. Implement the `check_eligibility` tool with input validation
   - In `mcp/index.ts` (or a `mcp/tools.ts` module): handle `check_eligibility` by validating each
     field of the incoming JSON against the `Facts` interface (unknown keys dropped; wrong-typed fields
     rejected with a descriptive message); call `evaluate(facts)` from the engine; return the full
@@ -360,21 +360,21 @@ must pass after every task.
     invalid-type call asserting a structured error result
   - _Requirements: 7.1, 7.6_
 
-- [ ] 34. Implement the `explain_notice` tool
+- [x] 34. Implement the `explain_notice` tool
   - Handle `explain_notice` by validating `{ imageBase64: string }`; construct the AIProvider from
     the host-supplied environment (never a committed key); call `explainNotice`; return the
     `NoticeExplanation` as the tool result; validation failure → structured MCP error
   - Write a test with a mocked provider asserting the tool returns a `NoticeExplanation`
   - _Requirements: 7.2, 7.6_
 
-- [ ] 35. Implement the `fill_form` tool
+- [x] 35. Implement the `fill_form` tool
   - Handle `fill_form` by validating `{ facts: Facts, state: "LA" | "NE" }`; call `fillForm(facts,
     state)`; base64-encode the resulting `Uint8Array`; return `{ pdfBase64: string }` as the tool
     result; validation failure or `UnsupportedFormStateError` → structured MCP error
   - Write a test asserting the tool returns a non-empty `pdfBase64` string for a minimal valid input
   - _Requirements: 7.3, 7.6_
 
-- [ ] 36. Checkpoint — MCP server tests pass cleanly
+- [x] 36. Checkpoint — MCP server tests pass cleanly
   - Ensure all tests pass with `vitest --run`
   - Ask the user if they have any questions before continuing with app polish
 
@@ -382,7 +382,7 @@ must pass after every task.
 
 ### Milestone 7 — App UI polish, Sample_Mode gate, safety/compliance
 
-- [ ] 37. Build the multi-step app UI (Step 1: notice intake)
+- [x] 37. Build the multi-step app UI (Step 1: notice intake)
   - Replace the minimal HTML from Task 9 with a proper step-flow page using vanilla HTML/CSS/TS
     (no framework unless it fits in the < 100 kB gzipped budget)
   - Step 1: camera capture `<input type="file" accept="image/*" capture="environment">` with the
@@ -393,7 +393,7 @@ must pass after every task.
   - Display `NoticeExplanation` fields (request, deadline, case ID) after notice is processed
   - _Requirements: 1.4, 1.8, 9.1_
 
-- [ ] 38. Implement Sample_Mode gate (`gateFileInput()`) for notice and proof intake
+- [x] 38. Implement Sample_Mode gate (`gateFileInput()`) for notice and proof intake
   - Add `window.__SAMPLE_MODE__: boolean` declaration to the app's type definitions
   - Implement `gateFileInput(inputEl: HTMLInputElement)` in `apps/medicaid-work/src/sample-mode.ts`:
     when `__SAMPLE_MODE__` is true, replace the file input with a `<select>` listing the bundled
@@ -405,7 +405,7 @@ must pass after every task.
     non-sample file
   - _Requirements: 1.1, 1.2, 2.6, 9.2, 9.3_
 
-- [ ] 39. Build Step 2 (proof intake) and Step 3 (Decision + routes display)
+- [x] 39. Build Step 2 (proof intake) and Step 3 (Decision + routes display)
   - Step 2: same camera capture gate as Step 1; include a manual fallback for each `Facts` field
     (plain-language labels, correct `input` types, no legalese)
   - Step 3: display the Decision status (MEETS / EXEMPT / NEEDS_MORE) with each `ClauseResult`
@@ -415,7 +415,7 @@ must pass after every task.
     external endpoint; include a comment in the source asserting this invariant
   - _Requirements: 1.4, 1.8, 3.30, 5.4, 9.1, 9.4_
 
-- [ ] 40. Build Step 4 (form download, .ics downloads, and navigation warning)
+- [x] 40. Build Step 4 (form download, .ics downloads, and navigation warning)
   - Call `fillForm(facts, state)` in-browser using pdf-lib; offer the resulting bytes as a download
     via `URL.createObjectURL(new Blob([bytes])) + <a download="form.pdf">` — no server transmission
   - Compute `renewalDate` as 6 calendar months after `deadlineDate`; call `generateReminders`; offer
@@ -427,7 +427,7 @@ must pass after every task.
     is marked complete
   - _Requirements: 4.4, 4.5, 6.6, 9.7_
 
-- [ ] 41. Add Content-Security-Policy header and production build config
+- [x] 41. Add Content-Security-Policy header and production build config
   - Add a `_headers` file (or Pages `wrangler.toml` headers config) in `apps/medicaid-work/public/`
     with the CSP from the design: `default-src 'self'; img-src 'self' blob: data:; script-src 'self';
     connect-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'`
@@ -439,7 +439,7 @@ must pass after every task.
     on any match
   - _Requirements: 9.6, 9.8_
 
-- [ ] 42. Checkpoint — full app smoke test
+- [x] 42. Checkpoint — full app smoke test
   - Ensure all tests pass with `vitest --run`
   - Verify the bundle size gate (`npm run size-check`) does not fail on a production build
   - Ask the user if they have any questions before continuing with property-based tests
@@ -448,7 +448,7 @@ must pass after every task.
 
 ### Milestone 8 — Property-based tests (Properties 1–9)
 
-- [ ] 43. Implement Property 1: no clause ever throws
+- [x] 43. Implement Property 1: no clause ever throws
   - Create `engine/rules/medicaid-ce/arbitraries.ts` with the full `factsArbitrary` `fc.record` as
     specified in the design (every `Facts` field wrapped in `fc.option({ nil: undefined })`)
   - Also export `qualifyingFactsSingleFlag`, `mandatoryExceptionFacts`, and `monotonePairArbitrary`
@@ -460,7 +460,7 @@ must pass after every task.
   - `numRuns: 100`; tag: `// Feature: notice-engine-medicaid, Property 1: No clause ever throws`
   - _Requirements: 8.1, 3.28, 8.6, 8.7_
 
-- [ ] 44. Implement Property 2: every result cites its source
+- [x] 44. Implement Property 2: every result cites its source
   - In the co-located `.test.ts` for each clause, add an `fc.assert` asserting that for any generated
     `Facts`, `clause.check(facts).source === SOURCE` and `source` is non-empty
   - In `engine/rules/medicaid-ce/index.test.ts`, add a pack-level assertion: for any `facts`,
@@ -469,7 +469,7 @@ must pass after every task.
   - `numRuns: 100`; tag: `// Feature: notice-engine-medicaid, Property 2: Every result cites its source`
   - _Requirements: 8.2, 3.30, 8.6, 8.7_
 
-- [ ] 45. Implement Property 3: any single qualifying activity at threshold ⇒ MEETS
+- [x] 45. Implement Property 3: any single qualifying activity at threshold ⇒ MEETS
   - In `engine/rules/medicaid-ce/index.test.ts`, add a `fc.assert` using `qualifyingFactsSingleFlag`:
     one qualifying field at threshold, all other qualifying fields `undefined`, all exclusion/exception
     flags `undefined` or `false`, `ageYears` ∈ [19, 64]
@@ -477,7 +477,7 @@ must pass after every task.
   - `numRuns: 100`; tag: `// Feature: notice-engine-medicaid, Property 3: Single qualifying activity ⇒ MEETS`
   - _Requirements: 8.4, 3.1–3.7, 8.6, 8.7_
 
-- [ ] 46. Implement Property 4: FormFiller never throws on partial facts
+- [x] 46. Implement Property 4: FormFiller never throws on partial facts
   - In `engine/form/form.test.ts`, add a `fc.assert` using the full `factsArbitrary` from
     `engine/rules/medicaid-ce/arbitraries.ts`: for any generated `Facts` (including all-`undefined`),
     both `fillForm(facts, "LA", templateBytes)` and `fillForm(facts, "NE", undefined, new Date("2027-01-01"))`
@@ -486,7 +486,7 @@ must pass after every task.
   - `numRuns: 100`; tag: `// Feature: notice-engine-medicaid, Property 4: FormFiller never throws on partial facts`
   - _Requirements: 4.6, 4.1, 4.3, 8.6, 8.7_
 
-- [ ] 47. Implement Property 5: any mandatory exception ⇒ EXEMPT (ordering)
+- [x] 47. Implement Property 5: any mandatory exception ⇒ EXEMPT (ordering)
   - In `engine/rules/medicaid-ce/index.test.ts`, add a `fc.assert` using `mandatoryExceptionFacts`:
     exactly one mandatory-exception condition set to a truthy/threshold value; qualifying fields also
     set to threshold values to verify that ordering overrides qualifying activities
@@ -494,7 +494,7 @@ must pass after every task.
   - `numRuns: 100`; tag: `// Feature: notice-engine-medicaid, Property 5: Mandatory exception ⇒ EXEMPT`
   - _Requirements: 8.5, 3.17–3.20, 3.27, 8.6, 8.7_
 
-- [ ] 48. Implement Property 6: monotonicity on combined hours
+- [x] 48. Implement Property 6: monotonicity on combined hours
   - In `engine/rules/medicaid-ce/index.test.ts`, add a `fc.assert` using `monotonePairArbitrary`:
     an arbitrary `Facts` A plus a positive integer delta d; construct B with
     `combinedQualifyingHoursThisMonth = (A.combinedQualifyingHoursThisMonth ?? 0) + d`; define
@@ -503,7 +503,7 @@ must pass after every task.
   - `numRuns: 100`; tag: `// Feature: notice-engine-medicaid, Property 6: Monotonicity on combined hours`
   - _Requirements: 8.3, 8.6, 8.7_
 
-- [ ] 49. Implement Property 7: reminder generator is pure and RFC 5545 complete
+- [x] 49. Implement Property 7: reminder generator is pure and RFC 5545 complete
   - In `engine/reminders/reminders.test.ts`, add a `fc.assert` using a date arbitrary in
     [2027-01-01, 2030-12-31]; call `generateReminders(deadline, renewalDate)` twice with the same input
   - Assert: returns exactly 2 reminders; renewal `dtstart` equals deadline + 6 calendar months;
@@ -512,7 +512,7 @@ must pass after every task.
   - `numRuns: 100`; tag: `// Feature: notice-engine-medicaid, Property 7: Reminder generator pure + RFC 5545`
   - _Requirements: 6.1–6.3, 6.7, 8.6, 8.7_
 
-- [ ] 50. Implement Property 8: notice parsing always yields a complete shape
+- [x] 50. Implement Property 8: notice parsing always yields a complete shape
   - In `engine/extractor/notice.test.ts`, add a `fc.assert` using `fc.string()` as the model-output
     arbitrary (valid JSON, fenced JSON, and garbage)
   - Assert: `parseNoticeResponse(s)` never throws; the result has all six keys present (never an
@@ -520,7 +520,7 @@ must pass after every task.
   - `numRuns: 100`; tag: `// Feature: notice-engine-medicaid, Property 8: Notice parsing complete shape`
   - _Requirements: 1.7, 1.6, 8.6, 8.7_
 
-- [ ] 51. Implement Property 9: facts parsing uses undefined, never null
+- [x] 51. Implement Property 9: facts parsing uses undefined, never null
   - In `engine/extractor/facts.test.ts`, add a `fc.assert` using a partial-response arbitrary:
     `fc.record` with every `Facts` field mapped to `fc.oneof(fc.constant(null), fc.constant(undefined),
     fc.string(), fc.integer(), fc.boolean())` serialized to JSON
@@ -529,7 +529,7 @@ must pass after every task.
   - `numRuns: 100`; tag: `// Feature: notice-engine-medicaid, Property 9: Facts parsing uses undefined`
   - _Requirements: 2.3, 2.7, 8.6, 8.7_
 
-- [ ] 52. Final checkpoint — all tests pass and full suite is green
+- [x] 52. Final checkpoint — all tests pass and full suite is green
   - Run `vitest --run` and confirm zero failures across all test files
   - Run `npm run size-check` and confirm the production bundle is under 100 kB gzipped
   - Run `npm run secret-scan` and confirm no hardcoded secrets are found

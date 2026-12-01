@@ -1,5 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { evaluate } from "./index.js";
+import * as fc from "fast-check";
+import { evaluate, medicaidCERulePack } from "./index.js";
+import type { Facts } from "../../types.js";
+import {
+  factsArbitrary,
+  qualifyingFactsSingleFlag,
+  mandatoryExceptionFacts,
+  monotonePairArbitrary,
+} from "./arbitraries.js";
 
 describe("medicaid-ce evaluate()", () => {
   it("smoke test: MEETS when workHoursThisMonth >= 80", () => {
@@ -173,5 +181,102 @@ describe("medicaid-ce evaluate()", () => {
     expect(sources).toContain("SSA §1902(xx)(3); CMS CIB 2025-12-08 p.6");
     // group 2 never ran, so public-inmate source not present
     expect(sources).not.toContain("SSA §1902(xx)(9)(A)(ii), exclusion 8 of 9 in CMS CIB 2025-12-08 pp.5-6");
+  });
+});
+
+// ── Property tests (Tasks 43–48) ────────────────────────────────────────────
+
+// Feature: notice-engine-medicaid, Property 1: No clause ever throws
+describe("Property 1: no clause ever throws", () => {
+  it("every clause returns a valid ClauseResult with non-empty reason for any Facts", () => {
+    fc.assert(
+      fc.property(factsArbitrary, (facts) => {
+        for (const clause of medicaidCERulePack.clauses) {
+          const result = clause.check(facts);
+          expect(["MEETS", "EXEMPT", "NEEDS_MORE"]).toContain(result.status);
+          expect(result.reason.length).toBeGreaterThan(0);
+          expect(result.source.length).toBeGreaterThan(0);
+        }
+      }),
+      { numRuns: 100 }
+    );
+  });
+});
+
+// Feature: notice-engine-medicaid, Property 2: Every result cites its source
+describe("Property 2: every result cites its source", () => {
+  it("clause.check(facts).source === clause SOURCE for any Facts", () => {
+    fc.assert(
+      fc.property(factsArbitrary, (facts) => {
+        for (const clause of medicaidCERulePack.clauses) {
+          expect(clause.check(facts).source).toBe(clause.source);
+          expect(clause.source.length).toBeGreaterThan(0);
+        }
+      }),
+      { numRuns: 100 }
+    );
+  });
+
+  it("every entry in evaluate(facts).reasons has a non-empty source", () => {
+    fc.assert(
+      fc.property(factsArbitrary, (facts) => {
+        const decision = evaluate(facts);
+        expect(decision.reasons.length).toBeGreaterThan(0);
+        for (const r of decision.reasons) {
+          expect(r.source.length).toBeGreaterThan(0);
+        }
+      }),
+      { numRuns: 100 }
+    );
+  });
+});
+
+// Feature: notice-engine-medicaid, Property 3: Single qualifying activity ⇒ MEETS
+describe("Property 3: single qualifying activity at threshold ⇒ MEETS", () => {
+  it("evaluate(qualifyingFactsSingleFlag) is MEETS", () => {
+    fc.assert(
+      fc.property(qualifyingFactsSingleFlag, (facts) => {
+        expect(evaluate(facts).status).toBe("MEETS");
+      }),
+      { numRuns: 100 }
+    );
+  });
+});
+
+// Feature: notice-engine-medicaid, Property 5: Mandatory exception ⇒ EXEMPT
+describe("Property 5: any mandatory exception ⇒ EXEMPT (ordering)", () => {
+  it("evaluate(mandatoryExceptionFacts) is EXEMPT despite qualifying at threshold", () => {
+    fc.assert(
+      fc.property(mandatoryExceptionFacts, (facts) => {
+        const decision = evaluate(facts);
+        expect(decision.status).toBe("EXEMPT");
+        // the mandatory-exception pass short-circuits before qualifying activities
+        const sources = decision.reasons.map((r) => r.source);
+        expect(sources).not.toContain("SSA §1902(xx)(2)(A); CMS CIB 2025-12-08 p.4");
+      }),
+      { numRuns: 100 }
+    );
+  });
+});
+
+// Feature: notice-engine-medicaid, Property 6: Monotonicity on combined hours
+describe("Property 6: monotonicity on combined hours", () => {
+  const RANK: Record<string, number> = { EXEMPT: 3, MEETS: 2, NEEDS_MORE: 1 };
+  const notWorse = (a: string, b: string): boolean => RANK[a]! >= RANK[b]!;
+
+  it("adding d hours to combinedQualifyingHoursThisMonth never worsens the status", () => {
+    fc.assert(
+      fc.property(monotonePairArbitrary, ({ base, delta }) => {
+        const before = evaluate(base).status;
+        const boosted: Facts = {
+          ...base,
+          combinedQualifyingHoursThisMonth:
+            (base.combinedQualifyingHoursThisMonth ?? 0) + delta,
+        };
+        const after = evaluate(boosted).status;
+        expect(notWorse(after, before)).toBe(true);
+      }),
+      { numRuns: 100 }
+    );
   });
 });

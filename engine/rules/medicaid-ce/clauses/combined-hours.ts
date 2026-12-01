@@ -1,4 +1,4 @@
-import type { Facts, ClauseResult } from "../../types.js";
+import type { Facts, ClauseResult } from "../../../types.js";
 
 /** SSA §1902(xx)(2)(E) — any combination of qualifying activities totaling ≥ 80 hours */
 export const SOURCE = "SSA §1902(xx)(2)(E); CMS CIB 2025-12-08 p.5";

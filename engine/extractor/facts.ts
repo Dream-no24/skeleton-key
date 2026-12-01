@@ -73,7 +73,7 @@ export function parseFactsResponse(raw: string): Facts {
     return undefined;
   }
 
-  const facts: Facts = {
+  const fields: Record<string, unknown> = {
     // Qualifying activities
     workHoursThisMonth: asNumber(obj["workHoursThisMonth"]),
     communityServiceHoursThisMonth: asNumber(obj["communityServiceHoursThisMonth"]),
@@ -128,8 +128,13 @@ export function parseFactsResponse(raw: string): Facts {
     memberName: asString(obj["memberName"]),
   };
 
-  // Remove undefined keys to keep the object clean (they remain as undefined on the type)
-  return facts;
+  // Remove undefined keys so the object satisfies Facts under
+  // exactOptionalPropertyTypes (no explicit-undefined optional properties).
+  const compact: Record<string, unknown> = {};
+  for (const key of Object.keys(fields)) {
+    if (fields[key] !== undefined) compact[key] = fields[key];
+  }
+  return compact as Facts;
 }
 
 /**

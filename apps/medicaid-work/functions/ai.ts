@@ -1,5 +1,7 @@
 import { CloudflareWorkersAIProvider } from "../../../engine/extractor/workers-ai.js";
 import type { AIImageRequest } from "../../../engine/extractor/ai-provider.js";
+import { buildNoticePrompt } from "../../../engine/extractor/prompts.js";
+import { buildFactsPrompt } from "../../../engine/extractor/prompts.js";
 
 /**
  * The single Cloudflare Pages Function.
@@ -69,10 +71,8 @@ export const onRequestPost = async (
 
     const req: AIImageRequest = {
       imageBase64: body.imageBase64,
-      prompt:
-        body.task === "explain"
-          ? "Explain this notice in plain language at a 6th-grade reading level. Keep every sentence at 20 words or fewer. Identify what the agency is asking for, the deadline date, the case ID, and the state. Return your answer as a JSON object with keys: request, deadlineDate, caseId, state, howToRespond."
-          : "Extract the facts from this document image. Return only a JSON object with these keys, using null for any value you cannot read: workHoursThisMonth, communityServiceHoursThisMonth, workProgramHoursThisMonth, educationEnrolledHalfTime, combinedQualifyingHoursThisMonth, monthlyIncome, isSeasonalWorker, sixMonthAverageMonthlyIncome, caseId, memberName.",
+      mimeType: body.mimeType,
+      prompt: body.task === "explain" ? buildNoticePrompt() : buildFactsPrompt(),
     };
 
     const text =

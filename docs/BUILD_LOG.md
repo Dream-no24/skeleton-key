@@ -9,3 +9,24 @@
 - 2026-11-29 03:13-03:25: Kiro executed tasks 23-31 (extractor prompts/parsers, LA form overlay map + fill, NE declaration, state routing). Review found Kiro invented a Nebraska phone number; the author replaced NE routes with verified DHHS contacts, added a regression test, and added a 'never invent contact data' rule to steering.
 - 2026-11-29 03:30: author rendered the filled LA form, found misplaced fields, extracted word boxes (docs/sources/la-form-word-boxes.json); Kiro rebuilt the coordinate map from them (page 3 verified visually; page 4 still needs the monthly-hours fields).
 - 2026-11-29 03:35: author made a sample-only test deployment (noindex, robots disallow, SAMPLE banner) with a temporary probe route to pick a Workers AI vision model; results in docs/ai-model-probe.md. Deploy glue in deploy/ (not product code).
+
+## 2026-11-29 — Milestones 6–8 (tasks 32–52)
+
+- Fixed `engine/extractor/workers-ai.ts` per docs/ai-model-probe.md: chat `messages`
+  format with `image_url` data URL, reads `choices[0].message.content`, strips whole-response
+  code fences; Pages Function now passes `mimeType` and uses the engine prompt builders.
+- MCP server (mcp/): stdio server via @modelcontextprotocol/sdk exposing check_eligibility,
+  explain_notice (provider from NTD_AI_HTTP_URL), fill_form. Validation never throws —
+  structured `isError` results. Compiled with `npm run build:mcp`, run with `npm run start:mcp`.
+- App UI (apps/medicaid-work): 5-step flow (Notice → Proof → Decision → Form → Send), sticky
+  sample/demo banner, camera inputs gated by Sample_Mode (`gateFileInput`), "Try with sample
+  documents" sheet loading /samples, countdown, decision chips with Law pills, route cards
+  with copy buttons, in-browser pdf-lib fill (lazy chunk) with download + beforeunload guard,
+  two .ics downloads. CSP `_headers`. Build: `npm run build:app` (esbuild, ~8.8 kB gzipped
+  initial), gates: `npm run size-check`, `npm run secret-scan`.
+- Property tests 1–9 (fast-check, numRuns 100). Property 4 found and fixed a real bug:
+  form drawing threw on characters WinAnsi cannot encode; added `sanitizeWinAnsiText`.
+- Fixed latent wrong relative import `../../types.js` in all clause files (type-only, so it
+  never failed at runtime). Dropped `exactOptionalPropertyTypes` from the root tsconfig to
+  match plain strict mode. `tsc --noEmit` clean for engine, mcp, and the app.
+- Suite: 36 files / 259 tests green.

@@ -1,4 +1,4 @@
-import type { Facts, ClauseResult } from "../../types.js";
+import type { Facts, ClauseResult } from "../../../types.js";
 
 /** SSA §1902(xx)(1)(B) and (4) — at renewal, at least 1 month in the period, consecutive or not;
  *  the state may NOT dictate which months. Renewal is every 6 months for most expansion

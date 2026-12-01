@@ -1,4 +1,4 @@
-import type { Facts, ClauseResult } from "../../types.js";
+import type { Facts, ClauseResult } from "../../../types.js";
 
 /** SSA §1902(xx)(9)(A)(ii), exclusion 3 of 9 — caretaker of a child age 13 or under, or of a disabled individual */
 export const SOURCE = "SSA §1902(xx)(9)(A)(ii), exclusion 3 of 9 in CMS CIB 2025-12-08 pp.5-6";

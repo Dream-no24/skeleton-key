@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import type { Facts } from "../types.js";
+import { sanitizeWinAnsiText } from "./pdf.js";
 
 /**
  * Build the Nebraska Medicaid Community Engagement Declaration as a PDF.
@@ -53,13 +54,13 @@ export async function fillNE(
   y -= 24;
 
   // Enrollee name
-  const name = facts.memberName ?? "";
+  const name = sanitizeWinAnsiText(facts.memberName ?? "");
   drawLine("Enrollee Name:", margin, y, 11, true);
   drawLine(name || "(not provided)", margin + 140, y, 11);
   y -= 20;
 
   // Case ID
-  const caseId = facts.caseId ?? "";
+  const caseId = sanitizeWinAnsiText(facts.caseId ?? "");
   drawLine("Case ID:", margin, y, 11, true);
   drawLine(caseId || "(not provided)", margin + 140, y, 11);
   y -= 20;

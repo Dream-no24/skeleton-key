@@ -1,4 +1,4 @@
-import type { Facts, ClauseResult } from "../../types.js";
+import type { Facts, ClauseResult } from "../../../types.js";
 
 /** SSA §1902(xx)(2)(D) — enrolled in an educational program at least half-time */
 export const SOURCE = "SSA §1902(xx)(2)(D); CMS CIB 2025-12-08 p.5";

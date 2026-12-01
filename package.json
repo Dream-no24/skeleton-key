@@ -1,14 +1,26 @@
 {
   "name": "notice-to-done",
   "private": true,
-  "workspaces": ["engine", "apps/medicaid-work", "mcp"],
+  "workspaces": [
+    "engine",
+    "apps/medicaid-work",
+    "mcp"
+  ],
   "scripts": {
     "test": "vitest --run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:app": "node scripts/build-app.mjs",
+    "build:mcp": "tsc -p mcp/tsconfig.json",
+    "start:mcp": "node mcp/dist/mcp/index.js",
+    "size-check": "node scripts/size-check.mjs",
+    "secret-scan": "node scripts/secret-scan.mjs",
+    "build": "npm run build:app"
   },
   "devDependencies": {
-    "vitest": "^2.1.8",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.24.0",
+    "fast-check": "^3.22.0",
     "typescript": "^5.7.2",
-    "fast-check": "^3.22.0"
+    "vitest": "^2.1.8"
   }
 }

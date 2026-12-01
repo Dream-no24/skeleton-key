@@ -1,4 +1,4 @@
-import type { Facts, ClauseResult } from "../../types.js";
+import type { Facts, ClauseResult } from "../../../types.js";
 
 /** SSA §1902(xx)(2)(B) — community service ≥ 80 hours in the month */
 export const SOURCE = "SSA §1902(xx)(2)(B); CMS CIB 2025-12-08 p.4";

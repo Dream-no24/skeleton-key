@@ -1,4 +1,4 @@
-import type { Facts, ClauseResult } from "../../types.js";
+import type { Facts, ClauseResult } from "../../../types.js";
 
 /** SSA §1902(xx)(1)(A) — at application, verification is 1 month before, but a state may
  *  require up to 3 consecutive months at most.

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import * as fc from "fast-check";
 import { parseNoticeResponse, explainNotice, ExtractionError } from "./notice.js";
 import type { AIProvider, AIImageRequest } from "./ai-provider.js";
 
@@ -104,6 +105,36 @@ describe("explainNotice", () => {
     const req: AIImageRequest = { imageBase64: "x", prompt: "" };
     await expect(explainNotice(req, mockProvider)).rejects.toBeInstanceOf(
       ExtractionError
+    );
+  });
+});
+
+// Feature: notice-engine-medicaid, Property 8: Notice parsing complete shape
+describe("Property 8: parseNoticeResponse always yields a complete shape", () => {
+  it("never throws and always returns all six keys for any string", () => {
+    fc.assert(
+      fc.property(fc.string({ maxLength: 200 }), (raw) => {
+        let result: ReturnType<typeof parseNoticeResponse> | null = null;
+        expect(() => {
+          result = parseNoticeResponse(raw);
+        }).not.toThrow();
+        expect(result).not.toBeNull();
+        const parsed = result as unknown as Record<string, unknown>;
+        const keys = Object.keys(parsed);
+        for (const key of [
+          "request",
+          "deadlineDate",
+          "caseId",
+          "state",
+          "howToRespond",
+          "rawText",
+        ]) {
+          expect(keys).toContain(key);
+        }
+        // rawText is always the original raw string
+        expect(parsed["rawText"]).toBe(raw);
+      }),
+      { numRuns: 100 }
     );
   });
 });

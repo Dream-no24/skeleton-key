@@ -1,4 +1,4 @@
-import type { Facts, ClauseResult } from "../../types.js";
+import type { Facts, ClauseResult } from "../../../types.js";
 
 /** SSA §1902(xx)(3) (state option) — inpatient, nursing facility, ICF, or psychiatric facility care
  *  on request — state option */
