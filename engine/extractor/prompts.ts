@@ -39,11 +39,13 @@ Return only the JSON object. No extra text before or after.`;
 export function buildFactsPrompt(): string {
   return `You are a document reader. Look at this document image. Find specific facts about the person. Return ONLY a JSON object.
 
+IMPORTANT — pay stub rule: If the document is a pay stub for a single pay period (e.g., 11/01–11/15), report ONLY the hours and gross pay shown for THAT pay period. Do NOT use year-to-date totals. Report the pay period hours in "workHoursThisMonth" and the gross pay for that period in "monthlyIncome". When a person has two stubs from the same month, the caller will add them together.
+
 Use null for any field you cannot find or are not sure about. Do NOT guess.
 
 Do NOT use the words "meets", "exempt", or any words that judge whether a person qualifies.
 
-Here is the JSON schema. Each comment explains what to look for:
+Here is the JSON schema:
 
 {
   "workHoursThisMonth": null,
@@ -85,13 +87,13 @@ Here is the JSON schema. Each comment explains what to look for:
   "memberName": null
 }
 
-Field descriptions (use these to find the right value):
-- workHoursThisMonth: number — hours the person worked this month (paid or unpaid)
-- communityServiceHoursThisMonth: number — hours spent doing community service or volunteering this month
-- workProgramHoursThisMonth: number — hours in a government work program this month
+Field descriptions:
+- workHoursThisMonth: number — hours worked in THIS pay period (not YTD). Use the gross-pay hours total on the stub.
+- communityServiceHoursThisMonth: number — hours volunteering or doing community service in this period
+- workProgramHoursThisMonth: number — hours in a government work program in this period
 - educationEnrolledHalfTime: boolean — true if enrolled in school at least half-time
-- combinedQualifyingHoursThisMonth: number — total hours across all approved activities this month
-- monthlyIncome: number — total income this month in dollars
+- combinedQualifyingHoursThisMonth: number — total hours across all approved activities in this period
+- monthlyIncome: number — gross pay for THIS pay period only (not net pay, not YTD). Use the "Gross pay" or "Current" column.
 - isSeasonalWorker: boolean — true if the person does seasonal work
 - sixMonthAverageMonthlyIncome: number — average monthly income over the last 6 months in dollars
 - isFormerFosterYouth: boolean — true if the person was in foster care before turning 18

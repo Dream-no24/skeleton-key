@@ -288,19 +288,58 @@ const STATUS_TEXT: Record<Decision["status"], string> = {
   NEEDS_MORE: "NEEDS MORE — add more proof",
 };
 
+/**
+ * Exemption checklist items shown when status is NEEDS_MORE.
+ * Each toggle re-runs evaluate() with the extra fact set to true.
+ */
+const EXEMPTION_TOGGLES: Array<{
+  label: string;
+  factsKey: keyof Facts;
+}> = [
+  { label: "I care for a child age 13 or younger", factsKey: "isCaretakerOfChildUnder14" },
+  { label: "I am pregnant or recently gave birth", factsKey: "isPregnant" },
+  { label: "A doctor says work would harm my health", factsKey: "isMedicallyFragile" },
+  { label: "I am American Indian or Alaska Native", factsKey: "isAmericanIndianOrAlaskaNative" },
+  { label: "I was in foster care before age 18", factsKey: "isFormerFosterYouth" },
+  { label: "I am in drug or alcohol treatment", factsKey: "isInDrugAlcoholTreatment" },
+  { label: "I am a veteran with a 100% disability rating", factsKey: "isVeteranWithTotalDisabilityRating" },
+];
+
+/** Return the clause results that explain the final status (hide "not provided" noise). */
+function decidingReasons(decision: Decision): typeof decision.reasons {
+  if (decision.status === "MEETS") {
+    // Show only the clause(s) that actually met.
+    return decision.reasons.filter((r) => r.status === "MEETS");
+  }
+  if (decision.status === "EXEMPT") {
+    // Show only the clause that triggered the exemption.
+    return decision.reasons.filter((r) => r.status === "EXEMPT");
+  }
+  // NEEDS_MORE: skip pure "not provided" reasons, cap at 3, prefer those with richer text.
+  const notProvided = /not provided|not stated/i;
+  const actionable = decision.reasons.filter(
+    (r) => r.status === "NEEDS_MORE" && !notProvided.test(r.reason)
+  );
+  const filler = decision.reasons.filter(
+    (r) => r.status === "NEEDS_MORE" && notProvided.test(r.reason)
+  );
+  return [...actionable, ...filler].slice(0, 3);
+}
+
 function renderDecision(): void {
   const decision = state.decision!;
   $("decision-chip").innerHTML =
     `<span class="chip ${decision.status}">${STATUS_TEXT[decision.status]}</span>`;
+
   const reasons = $("decision-reasons");
   reasons.innerHTML = "";
-  for (const r of decision.reasons) {
-    if (r.status === "NEEDS_MORE" && !r.reason) continue;
+
+  for (const r of decidingReasons(decision)) {
     const div = document.createElement("div");
     div.className = "reason";
     const statusWord = r.status === "MEETS" ? "Met" : r.status === "EXEMPT" ? "Exempt" : "Needs more";
     div.innerHTML = `
-      <span class="law-pill">${statusWord}</span>
+      <span class="law-pill">${escapeHtml(statusWord)}</span>
       <div>${escapeHtml(r.reason)}</div>
       <details class="law"><summary>Show the law</summary>
         <div class="citation">${escapeHtml(r.source)}</div>
@@ -308,7 +347,54 @@ function renderDecision(): void {
     `;
     reasons.appendChild(div);
   }
+
+  // Exemption checklist — only shown when NEEDS_MORE.
+  renderExemptionChecklist(decision);
+
   renderRoutes($("routes"));
+}
+
+function renderExemptionChecklist(decision: Decision): void {
+  // Remove any existing checklist.
+  const existing = $("exemption-checklist");
+  if (existing) existing.remove();
+
+  if (decision.status !== "NEEDS_MORE") return;
+
+  const card = document.createElement("div");
+  card.id = "exemption-checklist";
+  card.className = "card";
+  card.innerHTML = `<h3 style="margin:0 0 8px;color:var(--navy);font-size:18px;">Do any of these apply to you?</h3>
+    <p class="hint" style="margin:0 0 10px;">Check any that fit. We will re-check your status right away.</p>`;
+
+  for (const toggle of EXEMPTION_TOGGLES) {
+    const label = document.createElement("label");
+    label.style.cssText = "display:flex;align-items:center;gap:10px;margin:8px 0;font-size:17px;";
+
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.style.cssText = "width:28px;height:28px;min-height:28px;flex-shrink:0;";
+    // Pre-tick if already in state.facts.
+    cb.checked = !!(state.facts as Record<string, unknown>)[toggle.factsKey];
+
+    cb.addEventListener("change", () => {
+      // Apply the toggle's fact and re-evaluate.
+      (nonProofFacts as Record<string, unknown>)[toggle.factsKey] = cb.checked || undefined;
+      if (!cb.checked) delete (nonProofFacts as Record<string, unknown>)[toggle.factsKey];
+      mergeFacts();
+      state.decision = evaluate(state.facts);
+      renderDecision();
+    });
+
+    label.appendChild(cb);
+    label.append(toggle.label);
+    card.appendChild(label);
+  }
+
+  // Insert the checklist after decision-reasons card, before the routes card.
+  const step3 = $("step3");
+  const routesCard = $("routes").closest(".card");
+  step3.insertBefore(card, routesCard);
 }
 
 function renderRoutes(container: HTMLElement): void {

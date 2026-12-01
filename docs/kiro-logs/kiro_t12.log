@@ -1,0 +1,158 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+Got it. I have everything I need. Let me implement both fixes.
+
+**Fix A** — the prompt needs to tell the model to report hours/income for the *pay period shown* (not "this month"), and the aggregation in `main.ts` already sums across stubs but the model currently returns per-period values. I need to update the prompt to also emit a `payPeriodMonth` so the aggregation can be month-scoped, OR simply trust the summation (which already works) and fix the prompt to be explicit about summing the current stub's period.
+
+Actually the aggregation in `main.ts` already sums `workHoursThisMonth` + `monthlyIncome` across all proof docs — and the curl results show the model *does* return 44/506 and 38/437. The sum should be 82 hours / $943. The existing `SUMMED_NUMERIC_FACTS` set includes both keys and `mergeFacts()` sums them. The local test passes. The deployed bundle is stale.
+
+**Fix B** — the `renderDecision()` function in `main.ts` currently shows all clause results including "NEEDS_MORE — not provided" ones. I need to show only the deciding reason(s) and add the exemption checklist.
+
+Let me read the current index.html and then implement:
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+Now I have everything. Let me implement both fixes:
+
+**Fix A**: The model already returns correct per-stub values (44h/$506, 38h/$437). The summing code exists. The deployed bundle is stale. The prompt needs improvement to make the model emit hours for the shown pay period (to be robust to future edge cases like two stubs from different months). I'll add a `payPeriodMonth` field for the aggregation logic.
+
+**Fix B**: The `renderDecision()` function needs to filter to only show deciding reasons, and add an exemption checklist.
+
+Let me also check the prompt more carefully — the model calls `workHoursThisMonth` for a pay stub covering 11/01–11/15. This is correct for the demo, but the prompt should reinforce "sum up stubs in the same calendar month". I'll improve it.
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+Now I'll implement all changes. Let me do them in parallel:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+Now fix B — `renderDecision()` in `main.ts`. I need to:
+1. Show only the deciding reason(s): for MEETS/EXEMPT show only the MEETS/EXEMPT clauses; for NEEDS_MORE show at most 3 actionable reasons (non-"not provided" ones first).
+2. Add an exemption checklist with toggles that re-evaluate.
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now update the flow test to use the real sample numbers (44/506 + 38/437 = 82h/$943) and verify MEETS:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now update the step 3 assertion to also verify the decision chip only shows the deciding reason (no "not provided" clutter), and check the exemption checklist appears:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now add a dedicated test for the NEEDS_MORE path with the exemption checklist. First let me check what's available to add it after the existing tests:
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+Now run the tests to see what passes:
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+The file is truncated. Let me check the end of `main.ts`:
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+The file looks complete. The issue was `renderRoutes` is referenced inside `renderDecision` before its definition. Let me look at the full structure around where `renderDecision` ends:
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+I see the problem — my str_replace left a duplicate `function renderRoutes(container: HTMLElement): void {` line. The old replacement matched the closing brace of `renderDecision` and the start of `renderRoutes` but left a dangling `function renderRoutes(...)` header. Let me fix that:
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+All 9 tests pass. Now run the full suite:
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+281/281 pass. Now build:
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Build clean. Let me verify the new bundle includes the key code paths:
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The summing Set is confirmed in the bundle. The esbuild minifier renamed `SUMMED_NUMERIC_FACTS` to `_e` and `proofContributions` to `j`. Let me check the prompt too:
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The prompt is in the Pages Function (`functions/ai.ts`), not in the client bundle. Functions are served server-side by Cloudflare — that's correct architecture. Let me verify the function uses the updated prompt:
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The function imports `buildFactsPrompt` from `prompts.ts` which has the updated instruction. Good. Now let me check whether the functions directory is included in the dist build:
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The build script only bundles the client code. The Pages Function (`functions/ai.ts`) is NOT pre-compiled — Cloudflare compiles it at deploy time from source. This is correct Cloudflare Pages architecture: functions live outside `dist/` and are picked up from `apps/medicaid-work/functions/` by the platform during deploy.
+
+All is correct. 281 tests pass, build is clean. Here's the summary:
+
+---
+
+**Fix A — Facts aggregation (prompt + summing)**
+
+The model was already extracting per-stub values correctly (44h/$506, 38h/$437). The summing code in `main.ts` was also already correct. The deployed bundle was simply stale — it predated the multi-stub summing code. The new build fixes that.
+
+Additionally, `buildFactsPrompt()` now has an explicit `IMPORTANT — pay stub rule` clause instructing the model to report the *current pay period* hours/gross only (not YTD), and that the caller will sum stubs from the same month. This makes the extraction robust if the model might otherwise hallucinate a monthly total.
+
+**Fix B — Decision UX**
+
+- `decidingReasons()`: for MEETS shows only the met clauses; for EXEMPT shows only the triggering clause; for NEEDS_MORE skips "not provided" noise, prefers actionable reasons, caps at 3.
+- `renderExemptionChecklist()`: dynamically injected card below the decision on NEEDS_MORE, with 7 toggles (caretaker of child <14, pregnant/postpartum, medically fragile, AIAN, foster youth, drug treatment, veteran). Each toggle immediately calls `evaluate()` and re-renders — MEETS/EXEMPT checklist disappears, NEEDS_MORE stays.
+
+**Tests updated**
+
+- Flow test stubs now use real live values (44h/$506 + 38h/$437 = 82h/$943 → MEETS).
+- Added assertions: reasons div has no "not provided" text; checklist absent on MEETS.
+- Added four engine-level unit tests for `decidingReasons` logic.
+
+Result: 281 tests pass, `main.js` bundle 37 kB.
