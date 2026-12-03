@@ -1,0 +1,32 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Failed: Run Command
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Move the block, then check CSS padding.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+The month picker on the SNAP proof step now sits directly under the step heading and paragraph, above the proof rows. I haven't checked it visually at 390x844. I did no image or screenshot checks, as you asked.
+
+The scroll container already clears the buttons. The shared `.content` padding is the measured button-area height plus 16px, set by `apps/shared/layout.ts`, so I changed no CSS.
+
+All 361 tests pass and the SNAP app is rebuilt. The only edit is in `apps/snap-abawd/public/index.html`.
