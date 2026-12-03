@@ -106,7 +106,16 @@ describe("sample flow", () => {
     $("use-all-samples").click();
     await flush(200);
     expect($("proof-totals").textContent).toBe("82 h");
-    expect(($("target-month") as HTMLInputElement).value).toBe("2026-11");
+    expect($("target-month").dataset.value).toBe("2026-11");
+    expect($("target-month-text").textContent).toBe("November 2026");
+  });
+
+  it("month picker uses en-US labels and prev/next arrows", () => {
+    $("month-prev").click();
+    expect($("target-month-text").textContent).toBe("October 2026");
+    $("month-next").click();
+    expect($("target-month-text").textContent).toBe("November 2026");
+    expect(document.querySelector('input[type="month"]')).toBeNull();
   });
 
   it("decides MEETS with the law cited and fills the tracker", async () => {
@@ -130,7 +139,7 @@ describe("sample flow", () => {
     for (const m of ["2026-08", "2026-09", "2026-10"]) cell(m).click();
     expect($("sum-countable").textContent).toBe("3");
     expect($("sum-remaining").textContent).toBe("0");
-    expect($("tracker-note").textContent).toContain("used all 3");
+    expect($("tracker-long").textContent).toContain("used all 3");
     // current month is set by the rule pack, not by tapping
     expect(cell("2026-11").disabled).toBe(true);
     cell("2026-10").click(); // countable -> working

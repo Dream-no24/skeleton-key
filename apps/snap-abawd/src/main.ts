@@ -27,6 +27,7 @@ import {
   monthFullName,
 } from "./month-view.js";
 import { ICON, routeIconSvg } from "../../shared/icons.js";
+import { watchActionsHeight } from "../../shared/layout.js";
 
 /** Month used when the sample pay stubs are loaded (docs: November 2026). */
 const SAMPLE_MONTH: MonthKey = "2026-11";
@@ -310,7 +311,6 @@ function decideAndRender(): void {
 function renderDecision(decision: Decision): void {
   $("decision-chip").innerHTML =
     `<span class="pill ${decision.status}">${decision.status === "MEETS" ? ICON.check : ""}${escapeHtml(statusText(decision.status))}</span>`;
-  $("decision-summary").textContent = STATUS_SUMMARY[decision.status];
   const hours = state.facts.workHoursThisMonth;
   const programHours = state.facts.workProgramHoursThisMonth;
   $("fact-hours").textContent =
@@ -333,7 +333,7 @@ function renderDecision(decision: Decision): void {
       <div class="citation">${escapeHtml(r.source)}</div>`;
     reasons.appendChild(div);
   }
-  ($("law-details") as HTMLDetailsElement).open = decision.status === "NEEDS_MORE";
+  ($("how-details") as HTMLDetailsElement).open = decision.status === "NEEDS_MORE";
 }
 
 function renderExemptionChecklist(): void {
@@ -362,9 +362,14 @@ function renderTracker(): void {
   $("sum-countable").textContent = String(s.countable);
   $("sum-working").textContent = String(s.working);
   $("sum-remaining").textContent = String(s.remaining);
+  $("decision-summary").textContent = s.limitReached ? "You have" : "You still have";
   $("tracker-note").textContent = s.limitReached
+    ? "All 3 months are used. Contact your state SNAP office."
+    : "Working months do not use up your 3.";
+  const long = s.limitReached
     ? "You have used all 3 countable months. To keep SNAP, you need 80 hours of work or a work program each month, or an exception. Contact your state SNAP office."
-    : `You have ${s.remaining} countable month${s.remaining === 1 ? "" : "s"} left in this 36-month window.`;
+    : `You have ${s.remaining} countable month${s.remaining === 1 ? "" : "s"} left in this 36-month window. ${state.decision ? STATUS_SUMMARY[state.decision.status] : ""}`.trim();
+  $("tracker-long").textContent = long;
 
   const grid = $("month-grid");
   grid.innerHTML = "";
@@ -445,9 +450,49 @@ function openSampleSheet(kind: "notice" | "proof"): void {
   $("samplesheet").classList.add("open");
 }
 
+/** Month picker label, always en-US ("November 2026") whatever the browser locale. */
+function monthPickerLabel(key: MonthKey): string {
+  return `${monthFullName(key)} ${key.split("-")[0]}`;
+}
+
+function shiftMonth(key: MonthKey, delta: number): MonthKey {
+  const [y = "1970", m = "1"] = key.split("-");
+  const idx = Number(y) * 12 + (Number(m) - 1) + delta;
+  return `${String(Math.floor(idx / 12)).padStart(4, "0")}-${String((idx % 12) + 1).padStart(2, "0")}`;
+}
+
+function renderMonthList(): void {
+  const list = $("month-list");
+  list.innerHTML = "";
+  const year = state.targetMonth.split("-")[0];
+  for (let m = 1; m <= 12; m++) {
+    const key = `${year}-${String(m).padStart(2, "0")}`;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("role", "option");
+    b.setAttribute("aria-selected", String(key === state.targetMonth));
+    b.textContent = monthFullName(key).slice(0, 3);
+    b.setAttribute("aria-label", monthPickerLabel(key));
+    b.addEventListener("click", () => {
+      setTargetMonth(key);
+      closeMonthList();
+    });
+    list.appendChild(b);
+  }
+}
+
+function closeMonthList(): void {
+  $("month-list").classList.add("hidden");
+  $("target-month").setAttribute("aria-expanded", "false");
+}
+
 function setTargetMonth(key: MonthKey): void {
   state.targetMonth = key;
-  $<HTMLInputElement>("target-month").value = key;
+  const btn = $("target-month");
+  btn.dataset.value = key;
+  $("target-month-text").textContent = monthPickerLabel(key);
+  btn.setAttribute("aria-label", `Month these hours are for: ${monthPickerLabel(key)}`);
+  renderMonthList();
 }
 
 async function useSampleDoc(doc: SampleDoc): Promise<void> {
@@ -494,6 +539,7 @@ async function useAllSampleProof(): Promise<void> {
 // ── Wiring ───────────────────────────────────────────────────────────────────
 
 function init(): void {
+  watchActionsHeight();
   if (isSampleMode()) document.body.classList.add("sample-mode");
   renderManualFields();
   renderExemptionChecklist();
@@ -556,9 +602,11 @@ function init(): void {
     showStep(2);
   });
 
-  $<HTMLInputElement>("target-month").addEventListener("change", (e) => {
-    const v = (e.target as HTMLInputElement).value;
-    if (/^\d{4}-(0[1-9]|1[0-2])$/.test(v)) state.targetMonth = v;
+  $("month-prev").addEventListener("click", () => setTargetMonth(shiftMonth(state.targetMonth, -1)));
+  $("month-next").addEventListener("click", () => setTargetMonth(shiftMonth(state.targetMonth, 1)));
+  $("target-month").addEventListener("click", () => {
+    const open = $("month-list").classList.toggle("hidden") === false;
+    $("target-month").setAttribute("aria-expanded", String(open));
   });
 
   $("check-status").addEventListener("click", async () => {

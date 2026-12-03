@@ -80,7 +80,7 @@ svg { flex: none; }
 main { flex: 1; display: flex; flex-direction: column; }
 .step { display: none; flex: 1; flex-direction: column; }
 .step.active { display: flex; }
-.content { flex: 1; padding: 22px 22px 16px; }
+.content { flex: 1; padding: 22px 22px calc(var(--actions-h, 96px) + 16px); }
 .chip {
   display: inline-flex; gap: 6px; align-items: center; font: 600 12px var(--font);
   color: var(--sub); background: var(--soft); padding: 6px 10px; border-radius: 999px;
@@ -243,5 +243,33 @@ details.law[open] > summary svg { transform: rotate(90deg); }
 .samplesheet .sheet h3 { font: 700 20px var(--font); margin: 0 0 4px; }
 .samplesheet .sheet .btn { margin-top: 14px; }
 
-footer { padding: 6px 22px 28px; font: 400 13px/1.5 var(--font); color: var(--sub); }
-footer p { margin: 0 0 6px; }
+/* ── Month picker (en-US labels, not the browser's native month input) ── */
+.monthpick { position: relative; display: flex; gap: 8px; margin-top: 6px; }
+.monthpick .mp-arrow {
+  flex: none; width: 48px; min-height: 48px; border: 1px solid #8B95A1; border-radius: 12px;
+  background: var(--bg); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.monthpick .mp-arrow:disabled { opacity: .4; cursor: default; }
+.monthpick .mp-value {
+  flex: 1; min-height: 48px; padding: 8px 12px; border: 1px solid #8B95A1; border-radius: 12px;
+  background: var(--bg); color: var(--ink); font: 500 16px var(--font); cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.monthpick .mp-list {
+  position: absolute; left: 56px; right: 56px; top: 54px; z-index: 30; background: var(--bg);
+  border: 1px solid var(--line); border-radius: 14px; padding: 6px; box-shadow: 0 8px 24px rgba(25, 31, 40, .16);
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+}
+.monthpick .mp-list button {
+  min-height: 44px; border: 0; border-radius: 10px; background: var(--bg); color: var(--ink);
+  font: 600 14px var(--font); cursor: pointer;
+}
+.monthpick .mp-list button[aria-selected="true"] { background: var(--accentSoft); color: var(--accentInk); }
+
+/* ── Result caption, small one-line disclaimer, collapsible explanation ── */
+.caption { font: 400 14px/1.5 var(--font); color: var(--sub); margin: 12px 0 0; }
+.fineprint { font: 400 12px/1.4 var(--font); color: var(--sub); margin: 18px 0 0; text-align: center; }
+details.how { margin-top: 14px; border: 1px solid var(--line); border-radius: var(--r); padding: 0 16px; }
+details.how > summary { padding: 14px 0; cursor: pointer; font: 600 15px var(--font); color: var(--ink); min-height: 44px; }
+details.how[open] { padding-bottom: 14px; }
+details.how .list { margin-top: 12px; }

@@ -25,6 +25,7 @@ import type { SampleDoc } from "./sample-mode.js";
 import { createNavWarning } from "./nav-warning.js";
 import { ICON, routeIconSvg } from "../../shared/icons.js";
 import { friendlyDate } from "../../shared/format.js";
+import { watchActionsHeight } from "../../shared/layout.js";
 
 // ── App state ────────────────────────────────────────────────────────────────
 
@@ -712,6 +713,7 @@ function escapeHtml(s: string): string {
 }
 
 function init(): void {
+  watchActionsHeight();
   if (isSampleMode()) document.body.classList.add("sample-mode");
   renderManualFields();
 

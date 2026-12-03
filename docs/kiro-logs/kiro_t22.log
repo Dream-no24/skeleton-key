@@ -1,0 +1,66 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Run Command
+Now the edits.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+All four fixes are in for both apps, and both are rebuilt. All 361 tests pass, and the size check passes. I only ran the code. I didn't look at either app in a browser, so the layout and the bottom spacing aren't checked on screen.
+
+1. **Month picker (SNAP proof step):** The native month input is now a button reading "November 2026", with previous and next arrows on either side. The label is built in code, so it stays English whatever the browser locale. Tapping the button opens a list of that year's months.
+2. **Disclaimer:**
+   - The gray top strip is the only full copy on every screen.
+   - I removed the long footer paragraph from both apps and the repeats in the SNAP send step and the Medicaid result.
+   - Each result screen has one small line at the bottom: "Not an official decision."
+3. **SNAP result screen:**
+   - The screen now has the green pill, "You still have", the big number with "of 3 months left", the 12-month grid and one caption line.
+   - The facts list has two rows: Work hours this month and Months counted as working.
+   - A collapsible "How this is counted" now holds the long explanation, the 36-month toggle, the legend, countable months used, reply-by date and the law citations. It opens by itself when the result is "needs more".
+   - When all 3 months are used, the heading reads "You have" instead.
+4. **Bottom padding:** The scroll area on every screen now pads its bottom by the button area's height plus 16px. A small script in a new file, `apps/shared/layout.ts`, measures the buttons and updates the value when they change.
+
+I updated the tests that used the old selectors: the target-month value check, and "used all 3" now being read from the long text. I also added a test for the month picker's arrows and en-US label.

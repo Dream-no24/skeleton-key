@@ -53,8 +53,13 @@
           <button type="button" class="doc" id="try-samples-proof"><span class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></span><span><b>Add another document</b><small>Take a photo or pick a sample</small></span></button>
           <input type="file" class="file-input" id="proof-file" accept="image/*" capture="environment" aria-label="Take a photo of your proof">
           <p class="p small hidden" id="proof-status" aria-live="polite"></p>
-          <label for="target-month">Month these hours are for</label>
-          <input type="month" id="target-month" aria-label="Month these hours are for">
+          <label id="target-month-label" for="target-month">Month these hours are for</label>
+          <div class="monthpick" id="month-picker">
+            <button type="button" class="mp-arrow" id="month-prev" aria-label="Previous month"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg></button>
+            <button type="button" class="mp-value" id="target-month" aria-haspopup="listbox" aria-expanded="false"><span id="target-month-text"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
+            <button type="button" class="mp-arrow" id="month-next" aria-label="Next month"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></button>
+            <div class="mp-list hidden" id="month-list" role="listbox" aria-label="Choose a month"></div>
+          </div>
           <details class="more">
             <summary>Type your numbers instead</summary>
             <div id="manual-facts"></div>
@@ -74,26 +79,32 @@
             <h1 class="q result-q" id="decision-summary" tabindex="-1"></h1>
             <div class="bignum"><span class="big" id="sum-remaining">3</span> <span class="unit">of 3 months left</span></div>
           </div>
-          <div id="month-grid" role="group" aria-label="Your last 36 months"></div>
-          <button type="button" class="btn toggle-months" id="toggle-months" aria-expanded="false">Show all 36 months</button>
-          <p class="legend"><span class="swatch working"></span>Counted as working <span class="swatch countable"></span>SNAP, not working <span class="swatch exempt"></span>Exempt <span class="swatch"></span>No SNAP. Tap an older month to change it. Your state sets the exact 36-month period. Ask your state SNAP office.</p>
-          <p class="p small" id="tracker-note" aria-live="polite"></p>
+          <div id="month-grid" role="group" aria-label="Your last 12 months"></div>
+          <p class="caption" id="tracker-note" aria-live="polite"></p>
           <div class="list">
             <div class="li"><span>Work hours this month</span><em id="fact-hours">—</em></div>
             <div class="li"><span>Months counted as working</span><em id="sum-working">0</em></div>
-            <div class="li"><span>Countable months used (of 3)</span><em id="sum-countable">0</em></div>
-            <div class="li"><span>Reply by</span><b id="fact-reply">—</b></div>
           </div>
-          <details class="law" id="law-details">
-            <summary>See the law <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
-            <div id="decision-reasons"></div>
+          <details class="how" id="how-details">
+            <summary>How this is counted</summary>
+            <p class="p small" id="tracker-long"></p>
+            <button type="button" class="btn toggle-months" id="toggle-months" aria-expanded="false">Show all 36 months</button>
+            <p class="legend"><span class="swatch working"></span>Counted as working <span class="swatch countable"></span>SNAP, not working <span class="swatch exempt"></span>Exempt <span class="swatch"></span>No SNAP. Tap an older month to change it. Your state sets the exact 36-month period. Ask your state SNAP office.</p>
+            <div class="list">
+              <div class="li"><span>Countable months used (of 3)</span><em id="sum-countable">0</em></div>
+              <div class="li"><span>Reply by</span><b id="fact-reply">—</b></div>
+            </div>
+            <details class="law" id="law-details">
+              <summary>See the law <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+              <div id="decision-reasons"></div>
+            </details>
           </details>
-          <p class="p small"><strong>Not an official decision.</strong> This is a helper, not your SNAP office.</p>
           <details class="more" id="exemption-details">
             <summary>Does any of this apply to you? (optional)</summary>
             <p class="p small">Check any that fit. We will check again right away.</p>
             <div id="exemption-list"></div>
           </details>
+          <p class="fineprint">Not an official decision.</p>
         </div>
         <div class="actions">
           <button type="button" class="btn primary" id="to-step4">Next: How to send</button>
@@ -105,7 +116,7 @@
         <div class="content">
           <span class="chip">Step 4 of 4</span>
           <h1 class="q">How to send proof</h1>
-          <p class="p">Pick the way that is easiest for you. We never send anything for you. Not an official decision.</p>
+          <p class="p">Pick the way that is easiest for you. We never send anything for you.</p>
           <div id="routes"></div>
           <h2 class="sub-q">Reminders</h2>
           <p class="p small">Add these to your calendar so you do not miss a date.</p>
@@ -117,10 +128,6 @@
       </section>
     </main>
 
-    <footer>
-      <p>Skeleton Key reads your notice and explains it. It is not your SNAP office, and it never sends anything for you.</p>
-      <p><strong>Not an official decision.</strong></p>
-    </footer>
   </div>
 
   <div class="samplesheet" id="samplesheet" role="dialog" aria-modal="true" aria-label="Choose a sample document">
