@@ -196,7 +196,7 @@ describe("slow /ai — pending-proof race (deployed-bug regression)", () => {
     await flush(300);
     $("check-status").click();
     await flush(1);
-    expect($("decision-chip").textContent).toContain("NEEDS MORE");
+    expect($("decision-chip").textContent).toContain("We need more from you");
     expect($("decision-reasons").textContent).toMatch(/80/);
     expect($("decision-reasons").textContent).toMatch(/580/);
 
@@ -205,7 +205,7 @@ describe("slow /ai — pending-proof race (deployed-bug regression)", () => {
     sampleButton("Pay stub 2 (sample)").click();
     await flush(300);
     // 44 + 38 = 82 h, $506 + $437 = $943 → the decision must be MEETS now.
-    expect($("decision-chip").textContent).toContain("MEETS");
+    expect($("decision-chip").textContent).toContain("You meet the rule");
     expect($("proof-totals").textContent).toContain("82 hours");
     expect($("proof-totals").textContent).toContain("$943");
   });
@@ -239,7 +239,7 @@ describe("slow /ai — pending-proof race (deployed-bug regression)", () => {
     $("check-status").click();
     await flush(1);
     expect(activeStep()).toBe("step3");
-    expect($("decision-chip").textContent).toContain("MEETS");
+    expect($("decision-chip").textContent).toContain("You meet the rule");
     aiMode = "ok";
   });
 });
@@ -289,8 +289,8 @@ describe("sample flow wiring (deployed-bug regression)", () => {
     // Running proof list: one entry per stub, with hours and pay.
     const items = Array.from(document.querySelectorAll("#proof-list li"));
     expect(items.length).toBe(2);
-    expect(items[0]!.textContent).toContain("Pay stub 1 (sample) — 44 hours, $506 pay");
-    expect(items[1]!.textContent).toContain("Pay stub 2 (sample) — 38 hours, $437 pay");
+    expect(items[0]!.textContent).toContain("Pay stub 1 (sample)44 hours, $506 pay");
+    expect(items[1]!.textContent).toContain("Pay stub 2 (sample)38 hours, $437 pay");
     expect($("proof-totals").textContent).toContain("82 hours");
     expect($("proof-totals").textContent).toContain("$943");
     expect($("use-all-samples").textContent).toContain("Use all sample proof");
@@ -298,7 +298,7 @@ describe("sample flow wiring (deployed-bug regression)", () => {
     // Step 3: evaluate (44 + 38 = 82 hours → MEETS work-hours; $506+$437=$943 → MEETS income).
     $("check-status").click();
     expect(activeStep()).toBe("step3");
-    expect($("decision-chip").textContent).toContain("MEETS");
+    expect($("decision-chip").textContent).toContain("You meet the rule");
     // Only deciding reasons shown — no "not provided" noise.
     const reasons = $("decision-reasons");
     expect(reasons.children.length).toBeGreaterThan(0);

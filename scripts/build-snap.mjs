@@ -4,7 +4,7 @@
  * _headers, index.html) and the bundled sample documents into dist/.
  */
 import { build } from "esbuild";
-import { cp, rm } from "node:fs/promises";
+import { copyFile, cp, rm } from "node:fs/promises";
 
 const DIST = "apps/snap-abawd/dist";
 
@@ -23,6 +23,7 @@ await build({
 });
 
 await cp("apps/snap-abawd/public", DIST, { recursive: true });
+await copyFile("apps/shared/skeleton-key.css", `${DIST}/assets/skeleton-key.css`);
 await cp("samples", `${DIST}/samples`, { recursive: true });
 
 console.log("Built", DIST);

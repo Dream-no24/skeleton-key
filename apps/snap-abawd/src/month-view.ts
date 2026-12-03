@@ -18,6 +18,17 @@ export const ENTRY_WORDS: Record<MonthEntry, string> = {
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+const MONTH_FULL = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+/** Full English month name for a "YYYY-MM" key (falls back to the key). */
+export function monthFullName(key: MonthKey): string {
+  const m = Number(key.split("-")[1]);
+  return MONTH_FULL[m - 1] ?? key;
+}
+
 export function monthLabel(key: MonthKey): { name: string; year: string } {
   const [y = "", m = "1"] = key.split("-");
   return { name: MONTH_NAMES[Number(m) - 1] ?? m, year: y.slice(2) };

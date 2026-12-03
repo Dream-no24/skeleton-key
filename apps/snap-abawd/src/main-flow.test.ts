@@ -72,14 +72,16 @@ describe("page shell", () => {
   it("is noindex and shows the sample and not-official banners", () => {
     const html = readFileSync("apps/snap-abawd/public/index.html", "utf8");
     expect(html).toContain('<meta name="robots" content="noindex, nofollow">');
-    expect($("banner").textContent).toContain("SAMPLE DEMO");
-    expect($("banner").textContent).toContain("Not an official decision");
+    expect($("banner").textContent).toContain("Sample demo");
+    expect($("banner").textContent).toContain("not an official decision");
     expect(readFileSync("apps/snap-abawd/public/_headers", "utf8")).toContain("X-Robots-Tag: noindex");
   });
 
-  it("has the four steps Notice, Proof, Months, Send", () => {
-    expect($("steplabels").textContent?.trim()).toBe("NoticeProofMonthsSend");
+  it("has four steps with a 'Step N of 4' chip and a progress bar", () => {
     expect(document.querySelectorAll(".step")).toHaveLength(4);
+    expect($("step1").querySelector(".chip")?.textContent).toBe("Step 1 of 4");
+    expect($("step2").querySelector(".chip")?.textContent).toBe("Step 2 of 4");
+    expect($("progress").getAttribute("role")).toBe("progressbar");
   });
 
   it("replaces file inputs with 'Do not upload real documents' in sample mode", () => {
@@ -110,7 +112,7 @@ describe("sample flow", () => {
     $("check-status").click();
     await flush();
     expect(activeStep()).toBe("step3");
-    expect($("decision-chip").textContent).toContain("MEETS");
+    expect($("decision-chip").textContent).toContain("November counts as working");
     expect($("decision-reasons").textContent).toContain(
       "Food and Nutrition Act §6(o), as amended by P.L. 119-21 §10102; USDA FNS memo 2025-12-22"
     );
@@ -139,11 +141,11 @@ describe("sample flow", () => {
     const cb = document.querySelector<HTMLInputElement>('#exemption-list input[data-facts-key="isPregnant"]')!;
     cb.checked = true;
     cb.dispatchEvent(new Event("change"));
-    expect($("decision-chip").textContent).toContain("EXEMPT");
+    expect($("decision-chip").textContent).toContain("time limit does not apply");
     expect($("sum-working").textContent).toBe("1");
     cb.checked = false;
     cb.dispatchEvent(new Event("change"));
-    expect($("decision-chip").textContent).toContain("MEETS");
+    expect($("decision-chip").textContent).toContain("November counts as working");
   });
 
   it("send step shows generic routes (no phone numbers) and reminders", () => {

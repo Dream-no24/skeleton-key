@@ -1,0 +1,48 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Failed: Run Command
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+I rebuilt both apps and all 360 tests pass. I couldn't run `impeccable detect` because the package isn't installed here, so I haven't confirmed that either warning is gone.
+
+- **Nested cards (Medicaid):** I couldn't find a bordered box inside another bordered box in the markup. The only match I found was the "Ways to send it" block, where bordered `.route-card` items sat inside a wrapper with `routes-card` in its id. I flattened the route items into plain rows separated by dividers, in both apps since they share the CSS. I renamed `.route-card` to `.route-row` and the wrapper id to `routes-section`.
+- **Unbalanced heading (SNAP):** I added `h1, h2, h3, .q { text-wrap: balance; }` to `apps/shared/skeleton-key.css`.
+
+If the detector still reports the card warning, it's flagging something other than the route boxes.

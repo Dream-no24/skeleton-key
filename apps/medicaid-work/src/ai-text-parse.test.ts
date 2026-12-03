@@ -149,6 +149,6 @@ describe("client parses the /ai text field (live-bug regression)", () => {
     expect($("proof-status").textContent).toContain("1 proof document");
 
     $("check-status").click();
-    expect($("decision-chip").textContent).toContain("MEETS");
+    expect($("decision-chip").textContent).toContain("You meet the rule");
   });
 });

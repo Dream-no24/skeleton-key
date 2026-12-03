@@ -4,357 +4,145 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>Skeleton Key — SNAP time limit (sample demo)</title>
-  <style>
-    :root {
-      --navy: #1b2a4a;
-      --navy-deep: #14203a;
-      --bone: #faf7f2;
-      --brass: #b08d3e;
-      --brass-soft: #f3e8d3;
-      --ink: #22262e;
-      --green: #1c7a4a;
-      --blue: #1f5fa8;
-      --amber: #a1650a;
-      --card: #ffffff;
-      --line: #d9d2c6;
-    }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-      background: var(--bone);
-      color: var(--ink);
-      margin: 0;
-      font-size: 18px;
-      line-height: 1.5;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      * { animation: none !important; transition: none !important; scroll-behavior: auto; }
-    }
-    #banner {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: var(--navy);
-      color: #fff;
-      text-align: center;
-      padding: 10px 8px;
-      font-size: 14px;
-      font-weight: 600;
-      min-width: 320px;
-    }
-    #banner .key { color: var(--brass); }
-    header.brand {
-      display: flex; align-items: center; gap: 10px;
-      max-width: 640px; margin: 0 auto; padding: 16px;
-    }
-    header.brand .logo { font-size: 26px; color: var(--brass); }
-    header.brand h1 { font-size: 22px; margin: 0; color: var(--navy); }
-    main { max-width: 640px; margin: 0 auto; padding: 0 16px 64px; }
-    /* progress bar */
-    #progress { display: flex; gap: 4px; margin: 8px 0 20px; }
-    #progress .dot {
-      flex: 1; height: 8px; border-radius: 4px; background: var(--line);
-    }
-    #progress .dot.done { background: var(--brass); }
-    #steplabels {
-      display: flex; justify-content: space-between;
-      font-size: 12px; color: #6b6455; margin-bottom: 20px;
-      flex-wrap: wrap; gap: 2px;
-    }
-    .step { display: none; }
-    .step.active { display: block; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 18px;
-      margin-bottom: 16px;
-    }
-    h2 { color: var(--navy); font-size: 24px; margin: 0 0 8px; }
-    .hint { color: #5c5648; font-size: 16px; margin: 0 0 14px; }
-    button, .btn {
-      display: inline-block;
-      min-height: 44px;
-      padding: 12px 20px;
-      font-size: 18px;
-      border: none;
-      border-radius: 10px;
-      cursor: pointer;
-      background: var(--navy);
-      color: #fff;
-      font-weight: 600;
-    }
-    button.secondary, .btn.secondary {
-      background: var(--brass-soft);
-      color: var(--navy);
-      border: 2px solid var(--brass);
-    }
-    button:active { background: var(--navy-deep); }
-    button.big { width: 100%; font-size: 20px; padding: 18px; }
-    .sample-only-note {
-      display: block;
-      background: #fdeaea; color: #8a1c1c;
-      border: 1px solid #8a1c1c;
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 15px;
-      font-weight: 700;
-      margin: 10px 0;
-    }
-    select, input[type="text"], input[type="number"], input[type="date"] {
-      min-height: 44px;
-      font-size: 18px;
-      padding: 8px 10px;
-      border: 2px solid var(--line);
-      border-radius: 8px;
-      width: 100%;
-      background: #fff;
-      color: var(--ink);
-    }
-    label { display: block; font-size: 16px; margin: 12px 0 4px; }
-    .kv { margin: 6px 0; }
-    .kv b { color: var(--navy); }
-    #countdown {
-      background: var(--brass-soft);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-weight: 700;
-      color: var(--navy);
-      margin-bottom: 16px;
-      display: none;
-    }
-    #error-banner {
-      background: #fdeaea;
-      color: #8a1c1c;
-      border: 2px solid #8a1c1c;
-      border-radius: 10px;
-      padding: 12px 14px;
-      font-weight: 700;
-      font-size: 17px;
-      margin-bottom: 16px;
-    }
-    .chip {
-      display: inline-block;
-      border-radius: 999px;
-      padding: 10px 18px;
-      font-size: 22px;
-      font-weight: 800;
-      color: #fff;
-    }
-    .chip.MEETS { background: var(--green); }
-    .chip.EXEMPT { background: var(--blue); }
-    .chip.NEEDS_MORE { background: var(--amber); }
-    .reason { border-top: 1px solid var(--line); padding: 10px 0; }
-    .law-pill {
-      background: var(--brass-soft);
-      color: var(--navy);
-      border-radius: 999px;
-      padding: 2px 10px;
-      font-size: 14px;
-      font-weight: 700;
-      display: inline-block;
-      margin-top: 4px;
-    }
-    details.law summary { cursor: pointer; font-size: 14px; color: var(--brass); font-weight: 700; }
-    details.law .citation { font-family: ui-monospace, monospace; font-size: 14px; background: #f4f1ea; border-radius: 6px; padding: 6px 8px; }
-    .route-card {
-      display: flex; align-items: center; gap: 12px;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 10px;
-      background: #fff;
-    }
-    .route-card .icon { font-size: 26px; }
-    .route-card .body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-    .route-card .method { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--brass); font-weight: 700; }
-    .route-card .detail { font-size: 16px; }
-    .copy-btn {
-      min-height: 44px; min-width: 44px;
-      background: var(--brass-soft); color: var(--navy);
-      border: 2px solid var(--brass); border-radius: 8px;
-      font-size: 14px; cursor: pointer; padding: 6px 10px;
-    }
-    a.btn { text-decoration: none; }
-    .filebox {
-      border: 2px dashed var(--brass);
-      border-radius: 12px;
-      padding: 20px;
-      text-align: center;
-      background: #fff;
-      margin-bottom: 12px;
-    }
-    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-    #live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-    .hidden { display: none !important; }
-    .samplesheet {
-      position: fixed; inset: 0; background: rgba(20,32,58,0.55);
-      display: none; align-items: flex-end; justify-content: center;
-    }
-    .samplesheet.open { display: flex; }
-    .samplesheet .sheet {
-      background: var(--bone); border-radius: 16px 16px 0 0;
-      padding: 18px; width: 100%; max-width: 640px;
-    }
-    .samplesheet .sheet h3 { margin: 0 0 10px; color: var(--navy); }
-    .samplesheet .sheet button.doc {
-      display: block; width: 100%; text-align: left;
-      background: #fff; border: 1px solid var(--line);
-      border-radius: 10px; margin-bottom: 8px;
-    }
-    .proof-list { list-style: none; padding: 0; margin: 8px 0 0; }
-    .proof-list li {
-      background: #fff; border: 1px solid var(--line);
-      border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
-      font-size: 16px;
-    }
-    #check-status:disabled { opacity: 0.6; }
-    footer { text-align: center; font-size: 14px; color: #6b6455; padding: 0 16px 32px; }
-  
-    /* 36-month tracker */
-    .tracker-sum { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
-    .tracker-sum .stat { flex: 1; min-width: 96px; background: var(--brass-soft); border-radius: 10px; padding: 8px 10px; text-align: center; }
-    .tracker-sum .stat b { display: block; font-size: 26px; color: var(--navy); }
-    .tracker-sum .stat span { font-size: 13px; }
-    #month-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 8px 0; }
-    #month-grid button { min-height: 52px; padding: 4px 2px; font-size: 12px; line-height: 1.2; border-radius: 8px; border: 2px solid var(--line); background: #fff; color: var(--ink); font-weight: 600; }
-    #month-grid button b { display: block; font-size: 15px; }
-    #month-grid button.countable { background: #fdeaea; border-color: #8a1c1c; }
-    #month-grid button.working { background: #e3f3ea; border-color: var(--green); }
-    #month-grid button.exempt { background: #e4eefa; border-color: var(--blue); }
-    #month-grid button.current { outline: 3px solid var(--brass); }
-    .legend { font-size: 14px; color: #5c5648; }
-    details.checklist { margin-top: 12px; }
-    details.checklist summary { cursor: pointer; font-weight: 700; color: var(--navy); }
-
-</style>
+  <title>Skeleton Key — SNAP time limit</title>
+  <link rel="stylesheet" href="/assets/skeleton-key.css">
 </head>
 <body>
-  <div id="banner" role="note">
-    <span class="key">🗝</span>
-    SAMPLE DEMO — do not upload real documents · Not an official decision
-  </div>
-
-  <header class="brand">
-    <span class="logo" aria-hidden="true">🗝</span>
-    <h1>Skeleton Key — SNAP time limit</h1>
-  </header>
-
-  <main>
-    <div id="progress" aria-hidden="true">
-      <div class="dot" data-step="1"></div>
-      <div class="dot" data-step="2"></div>
-      <div class="dot" data-step="3"></div>
-      <div class="dot" data-step="4"></div>
-    </div>
-    <div id="steplabels">
-      <span>Notice</span><span>Proof</span><span>Months</span><span>Send</span>
-    </div>
+  <div class="app">
+    <header class="top">
+      <div class="bar">
+        <span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2m-3 3 3 3m-6 0 3 3"/></svg> Skeleton Key</span>
+        <span class="app-name">SNAP</span>
+      </div>
+      <div class="prog" id="progress" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25"><i></i></div>
+      <div class="banner" id="banner" role="note"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg> Sample demo · not an official decision</div>
+    </header>
 
     <div id="countdown" aria-live="polite"></div>
     <div id="error-banner" class="hidden" role="alert" aria-live="assertive"></div>
 
-    <!-- Step 1: notice -->
-    <section class="step active" id="step1">
-      <div class="card">
-        <h2>Take a photo of your notice</h2>
-        <p class="hint">Point your camera at the letter from your SNAP office. We will read it and tell you what it says, in plain words. No notice? You can skip this step.</p>
-        <div class="filebox" id="notice-filebox">
-          <input type="file" id="notice-file" accept="image/*" capture="environment" aria-label="Take a photo of your notice">
-          <p class="sample-only-note hidden" id="notice-note">Do not upload real documents</p>
+    <main>
+      <!-- Step 1: notice -->
+      <section class="step active" id="step1">
+        <div class="content">
+          <span class="chip">Step 1 of 4</span>
+          <h1 class="q">Worried about the SNAP time limit?</h1>
+          <p class="p">Adults 18–64 can get SNAP for 3 months in 3 years unless they work 80 hours a month. Let's check yours. No notice? You can skip this step.</p>
+          <div class="doc" id="notice-filebox">
+            <span class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg></span>
+            <div class="file-col">
+              <b>Your SNAP letter</b>
+              <input type="file" id="notice-file" accept="image/*" capture="environment" aria-label="Take a photo of your notice">
+              <p class="sample-only-note hidden" id="notice-note">Do not upload real documents</p>
+            </div>
+          </div>
+          <div class="card hidden" id="notice-result" aria-live="polite">
+            <h2>What your letter says</h2>
+            <div id="notice-fields"></div>
+          </div>
         </div>
-        <button class="secondary big" id="try-samples">Try with sample documents</button>
-      </div>
-      <div class="card hidden" id="notice-result" aria-live="polite">
-        <h2>What your notice says</h2>
-        <div id="notice-fields"></div>
-      </div>
-      <button class="big" id="to-step2">Next: Add proof</button>
-    </section>
-
-    <!-- Step 2: proof -->
-    <section class="step" id="step2">
-      <div class="card">
-        <h2>Add proof of work</h2>
-        <p class="hint">A photo of a pay stub helps us count your hours. You can also type them below.</p>
-        <div class="filebox">
-          <input type="file" id="proof-file" accept="image/*" capture="environment" aria-label="Take a photo of your proof">
-          <p class="sample-only-note hidden" id="proof-note">Do not upload real documents</p>
+        <div class="actions">
+          <label class="btn primary cam-btn" for="notice-file"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg> Take a photo</label>
+          <button type="button" class="btn next-btn" id="to-step2">Next: Add proof</button>
+          <button type="button" class="btn sample-btn" id="try-samples">Try a sample letter</button>
         </div>
-        <button class="secondary big" id="try-samples-proof">Try with sample documents</button>
-        <button class="secondary big" id="use-all-samples">Use all sample proof (both pay stubs)</button>
-        <p class="hint hidden" id="proof-status" aria-live="polite"></p>
-        <ul id="proof-list" class="proof-list" aria-live="polite"></ul>
-        <p class="hint" id="proof-totals" aria-live="polite"></p>
-      </div>
-      <div class="card">
-        <h2>Type your numbers</h2>
-        <label for="target-month">Month these hours are for</label>
-        <input type="month" id="target-month" aria-label="Month these hours are for">
-        <div id="manual-facts"></div>
-        <button id="check-status" class="big">Next: See my months</button>
-      </div>
-    </section>
+      </section>
 
-    <!-- Step 3: months -->
-    <section class="step" id="step3">
-      <div class="card" aria-live="polite">
-        <h2>This month</h2>
-        <div id="decision-chip"></div>
-        <div id="decision-reasons"></div>
-        <p class="hint"><strong>Not an official decision.</strong> This is a helper, not your SNAP office.</p>
-      </div>
-      <div class="card" id="exemption-card">
-        <details class="checklist" id="exemption-details">
-          <summary>Does any of this apply to you? (optional)</summary>
-          <p class="hint">Check any that fit. We will check again right away.</p>
-          <div id="exemption-list"></div>
-        </details>
-      </div>
-      <div class="card">
-        <h2>Your 36 months</h2>
-        <div class="tracker-sum" aria-live="polite">
-          <div class="stat"><b id="sum-countable">0</b><span>countable months used (of 3)</span></div>
-          <div class="stat"><b id="sum-working">0</b><span>counted as working</span></div>
-          <div class="stat"><b id="sum-remaining">3</b><span>months remaining</span></div>
+      <!-- Step 2: proof -->
+      <section class="step" id="step2">
+        <div class="content">
+          <span class="chip">Step 2 of 4</span>
+          <h1 class="q">Show this month's work</h1>
+          <p class="p">Pay stubs, a work program letter, or volunteer hours.</p>
+          <div class="doc">
+            <span class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg></span>
+            <div class="file-col">
+              <b>Your proof</b>
+              <input type="file" id="proof-file" accept="image/*" capture="environment" aria-label="Take a photo of your proof">
+              <p class="sample-only-note hidden" id="proof-note">Do not upload real documents</p>
+            </div>
+          </div>
+          <button type="button" class="doc" id="use-all-samples"><span class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg></span><span><b>Use all sample proof (both pay stubs)</b><small>Uses our samples, not yours</small></span></button>
+          <p class="p small hidden" id="proof-status" aria-live="polite"></p>
+          <ul id="proof-list" class="docs" aria-live="polite"></ul>
+          <div class="list"><div class="li"><span id="proof-totals" aria-live="polite"></span></div></div>
+          <label for="target-month">Month these hours are for</label>
+          <input type="month" id="target-month" aria-label="Month these hours are for">
+          <details class="more">
+            <summary>Type your numbers instead</summary>
+            <div id="manual-facts"></div>
+          </details>
         </div>
-        <p class="hint" id="tracker-note"></p>
-        <div id="month-grid" role="group" aria-label="Your last 36 months"></div>
-        <p class="legend">Tap an older month to mark it: SNAP and not working (red), working (green), exempt (blue), or no SNAP (white). Your state sets the exact 36-month period. Ask your state SNAP office.</p>
-        <button class="big" id="to-step4">Next: How to send</button>
-      </div>
-    </section>
+        <div class="actions">
+          <button type="button" id="check-status" class="btn primary">See my months</button>
+          <button type="button" class="btn" id="try-samples-proof">Add one sample proof</button>
+        </div>
+      </section>
 
-    <!-- Step 4: send -->
-    <section class="step" id="step4">
-      <div class="card">
-        <h2>How to send proof</h2>
-        <p class="hint">Pick the way that is easiest for you. We never send anything for you. Not an official decision.</p>
-        <div id="routes"></div>
-      </div>
-      <div class="card">
-        <h2>Reminders</h2>
-        <p class="hint">Add these to your calendar so you do not miss a date.</p>
-        <a class="btn secondary hidden" id="ics-deadline" download="snap-notice-deadline.ics">📅 Notice deadline (.ics)</a>
-        <a class="btn secondary" id="ics-month-end" download="snap-month-end.ics">📅 Month-end hours check (.ics)</a>
-      </div>
-    </section>
-  </main>
+      <!-- Step 3: months -->
+      <section class="step" id="step3">
+        <div class="content">
+          <div aria-live="polite">
+            <div id="decision-chip"></div>
+            <h1 class="q result-q" id="decision-summary" tabindex="-1"></h1>
+            <div class="bignum"><span class="big" id="sum-remaining">3</span> <span class="unit">of 3 months left</span></div>
+          </div>
+          <div id="month-grid" role="group" aria-label="Your last 36 months"></div>
+          <button type="button" class="btn toggle-months" id="toggle-months" aria-expanded="false">Show all 36 months</button>
+          <p class="legend"><span class="swatch working"></span>Counted as working <span class="swatch countable"></span>SNAP, not working <span class="swatch exempt"></span>Exempt <span class="swatch"></span>No SNAP. Tap an older month to change it. Your state sets the exact 36-month period. Ask your state SNAP office.</p>
+          <p class="p small" id="tracker-note" aria-live="polite"></p>
+          <div class="list">
+            <div class="li"><span>Work hours this month</span><em id="fact-hours">—</em></div>
+            <div class="li"><span>Months counted as working</span><em id="sum-working">0</em></div>
+            <div class="li"><span>Countable months used (of 3)</span><em id="sum-countable">0</em></div>
+            <div class="li"><span>Reply by</span><b id="fact-reply">—</b></div>
+          </div>
+          <details class="law" id="law-details">
+            <summary>See the law <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></summary>
+            <div id="decision-reasons"></div>
+          </details>
+          <p class="p small"><strong>Not an official decision.</strong> This is a helper, not your SNAP office.</p>
+          <details class="more" id="exemption-details">
+            <summary>Does any of this apply to you? (optional)</summary>
+            <p class="p small">Check any that fit. We will check again right away.</p>
+            <div id="exemption-list"></div>
+          </details>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn primary" id="to-step4">Next: How to send</button>
+        </div>
+      </section>
+
+      <!-- Step 4: send -->
+      <section class="step" id="step4">
+        <div class="content">
+          <span class="chip">Step 4 of 4</span>
+          <h1 class="q">How to send proof</h1>
+          <p class="p">Pick the way that is easiest for you. We never send anything for you. Not an official decision.</p>
+          <div id="routes"></div>
+          <h2 class="sub-q">Reminders</h2>
+          <p class="p small">Add these to your calendar so you do not miss a date.</p>
+        </div>
+        <div class="actions">
+          <a class="btn primary" id="ics-month-end" download="snap-month-end.ics"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4m6-4v4"/></svg> Month-end hours check (.ics)</a>
+          <a class="btn hidden" id="ics-deadline" download="snap-notice-deadline.ics"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4m6-4v4"/></svg> Notice deadline (.ics)</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Skeleton Key reads your notice and explains it. It is not your SNAP office, and it never sends anything for you.</p>
+      <p><strong>Not an official decision.</strong></p>
+    </footer>
+  </div>
 
   <div class="samplesheet" id="samplesheet" role="dialog" aria-modal="true" aria-label="Choose a sample document">
     <div class="sheet">
-      <h3>Sample documents</h3>
+      <h2>Sample documents</h2>
       <div id="sample-list"></div>
-      <button class="secondary" id="close-sheet" style="width:100%">Close</button>
+      <button type="button" class="btn" id="close-sheet">Close</button>
     </div>
   </div>
-
-  <footer>
-    <p>Skeleton Key reads your notice and explains it. It is not your SNAP office, and it never sends anything for you.</p>
-    <p><strong>Not an official decision.</strong></p>
-  </footer>
 
   <script src="/sample-flag.js"></script>
   <script type="module" src="/assets/main.js"></script>

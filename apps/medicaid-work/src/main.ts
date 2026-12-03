@@ -23,6 +23,7 @@ import {
 } from "./sample-mode.js";
 import type { SampleDoc } from "./sample-mode.js";
 import { createNavWarning } from "./nav-warning.js";
+import { ICON, routeIconSvg } from "../../shared/icons.js";
 
 // ── App state ────────────────────────────────────────────────────────────────
 
@@ -65,9 +66,16 @@ function showStep(step: number): void {
   for (const el of Array.from(document.querySelectorAll<HTMLElement>(".step"))) {
     el.classList.toggle("active", Number(el.dataset.step ?? el.id.replace("step", "")) === step);
   }
-  for (const dot of Array.from(document.querySelectorAll<HTMLElement>("#progress .dot"))) {
-    const n = Number(dot.dataset.step);
-    dot.classList.toggle("done", n <= step);
+  // Thin progress bar: 4 stages, the form and send screens share the last one.
+  const pct = Math.min(step, 4) * 25;
+  const bar = $("progress");
+  bar.setAttribute("aria-valuenow", String(pct));
+  const fill = bar.querySelector<HTMLElement>("i");
+  if (fill) fill.style.width = `${pct}%`;
+  const heading = document.querySelector<HTMLElement>(".step.active .q");
+  if (heading) {
+    heading.setAttribute("tabindex", "-1");
+    heading.focus({ preventScroll: true });
   }
   window.scrollTo({ top: 0 });
 }
@@ -87,8 +95,8 @@ function renderCountdown(): void {
   el.style.display = "block";
   el.textContent =
     days > 0
-      ? `⏳ ${days} day${days === 1 ? "" : "s"} left to answer.`
-      : `⚠️ Your deadline was ${deadline}. Call your Medicaid office now.`;
+      ? `${days} day${days === 1 ? "" : "s"} left to answer.`
+      : `Your deadline was ${deadline}. Call your Medicaid office now.`;
 }
 
 // ── AI calls (own Pages Function only) ──────────────────────────────────────
@@ -142,12 +150,13 @@ async function processNotice(file: File, sampleDoc?: SampleDoc): Promise<void> {
 
   const fields = $("notice-fields");
   fields.innerHTML = `
-    <p class="kv"><b>What they ask:</b> ${escapeHtml(explanation.request || "—")}</p>
-    <p class="kv"><b>Deadline:</b> ${escapeHtml(explanation.deadlineDate ?? "not stated")}</p>
-    <p class="kv"><b>Case ID:</b> ${escapeHtml(explanation.caseId ?? "not stated")}</p>
-    <p class="kv"><b>How to answer:</b> ${escapeHtml(explanation.howToRespond || "—")}</p>
+    <p class="kv"><b>What they ask</b> ${escapeHtml(explanation.request || "—")}</p>
+    <p class="kv"><b>Deadline</b> ${escapeHtml(explanation.deadlineDate ?? "not stated")}</p>
+    <p class="kv"><b>Case ID</b> ${escapeHtml(explanation.caseId ?? "not stated")}</p>
+    <p class="kv"><b>How to answer</b> ${escapeHtml(explanation.howToRespond || "—")}</p>
   `;
   $("notice-result").classList.remove("hidden");
+  $("step1").classList.add("ready"); // Next replaces the camera button
   if (explanation.caseId) noticeFacts.caseId = explanation.caseId;
   renderCountdown();
 }
@@ -184,9 +193,7 @@ function renderManualFields(): void {
     if (f.type === "checkbox") {
       input = document.createElement("input");
       input.type = "checkbox";
-      input.style.width = "28px";
-      input.style.height = "28px";
-      input.style.minHeight = "28px";
+      label.className = "check";
       label.insertBefore(input, label.firstChild);
       box.appendChild(label);
     } else {
@@ -294,9 +301,12 @@ function renderProofList(): void {
     totalHours += hours;
     totalPay += pay;
     const li = document.createElement("li");
+    li.className = "doc";
     const hoursText = hours > 0 ? `${trimNum(hours)} hours` : "no hours read";
     const payText = pay > 0 ? `$${trimNum(pay)} pay` : "";
-    li.textContent = `${label} — ${hoursText}${payText ? `, ${payText}` : ""}`;
+    li.innerHTML = `<span class="ico ok" aria-hidden="true">${ICON.check}</span><div><b>${escapeHtml(label)}</b><small>${escapeHtml(
+      `${hoursText}${payText ? `, ${payText}` : ""}`
+    )}</small></div>`;
     list.appendChild(li);
   }
   const totals = $("proof-totals");
@@ -382,9 +392,15 @@ function definedOnly(facts: Facts): Facts {
 // ── Step 3: decision + routes ──────────────────────────────────────────────
 
 const STATUS_TEXT: Record<Decision["status"], string> = {
-  MEETS: "MEETS — you look on track",
-  EXEMPT: "EXEMPT — the rules may not apply to you",
-  NEEDS_MORE: "NEEDS MORE — add more proof",
+  MEETS: "You meet the rule",
+  EXEMPT: "The rule may not apply to you",
+  NEEDS_MORE: "We need more from you",
+};
+
+const STATUS_SUMMARY: Record<Decision["status"], string> = {
+  MEETS: "This month counts.",
+  EXEMPT: "You may not need to show work hours.",
+  NEEDS_MORE: "Add more proof, or tell us if an exception fits.",
 };
 
 /**
@@ -428,24 +444,36 @@ function decidingReasons(decision: Decision): typeof decision.reasons {
 function renderDecision(): void {
   const decision = state.decision!;
   $("decision-chip").innerHTML =
-    `<span class="chip ${decision.status}">${STATUS_TEXT[decision.status]}</span>`;
+    `<span class="pill ${decision.status}">${decision.status === "MEETS" ? ICON.check : ""}${STATUS_TEXT[decision.status]}</span>`;
+  $("decision-summary").textContent = STATUS_SUMMARY[decision.status];
+
+  // Key facts. The 80-hour and $580 thresholds are from docs/rules-source.md.
+  const f = state.facts as Record<string, unknown>;
+  const hours =
+    firstNumber(f.workHoursThisMonth) ||
+    firstNumber(f.combinedQualifyingHoursThisMonth) ||
+    firstNumber(f.communityServiceHoursThisMonth) + firstNumber(f.workProgramHoursThisMonth);
+  const income = firstNumber(f.monthlyIncome);
+  $("big-hours").textContent = trimNum(hours);
+  $("fact-hours").textContent = `${trimNum(hours)} (need 80)`;
+  $("fact-income").textContent = `$${trimNum(income)} (need $580)`;
+  $("fact-reply").textContent = state.explanation?.deadlineDate ?? "not stated";
 
   const reasons = $("decision-reasons");
   reasons.innerHTML = "";
-
   for (const r of decidingReasons(decision)) {
     const div = document.createElement("div");
     div.className = "reason";
     const statusWord = r.status === "MEETS" ? "Met" : r.status === "EXEMPT" ? "Exempt" : "Needs more";
     div.innerHTML = `
-      <span class="law-pill">${escapeHtml(statusWord)}</span>
+      <span class="tag">${escapeHtml(statusWord)}</span>
       <div>${escapeHtml(r.reason)}</div>
-      <details class="law"><summary>Show the law</summary>
-        <div class="citation">${escapeHtml(r.source)}</div>
-      </details>
+      <div class="citation">${escapeHtml(r.source)}</div>
     `;
     reasons.appendChild(div);
   }
+  // When more is needed, the reasons say what is missing, so show them.
+  ($("law-details") as HTMLDetailsElement).open = decision.status === "NEEDS_MORE";
 
   // Exemption checklist — only shown when NEEDS_MORE.
   renderExemptionChecklist(decision);
@@ -463,16 +491,15 @@ function renderExemptionChecklist(decision: Decision): void {
   const card = document.createElement("div");
   card.id = "exemption-checklist";
   card.className = "card";
-  card.innerHTML = `<h3 style="margin:0 0 8px;color:var(--navy);font-size:18px;">Do any of these apply to you?</h3>
-    <p class="hint" style="margin:0 0 10px;">Check any that fit. We will re-check your status right away.</p>`;
+  card.innerHTML = `<h2>Do any of these apply to you?</h2>
+    <p class="p small">Check any that fit. We will re-check your status right away.</p>`;
 
   for (const toggle of EXEMPTION_TOGGLES) {
     const label = document.createElement("label");
-    label.style.cssText = "display:flex;align-items:center;gap:10px;margin:8px 0;font-size:17px;";
+    label.className = "check";
 
     const cb = document.createElement("input");
     cb.type = "checkbox";
-    cb.style.cssText = "width:28px;height:28px;min-height:28px;flex-shrink:0;";
     // Pre-tick if already in state.facts.
     cb.checked = !!(state.facts as Record<string, unknown>)[toggle.factsKey];
 
@@ -496,10 +523,8 @@ function renderExemptionChecklist(decision: Decision): void {
     card.appendChild(label);
   }
 
-  // Insert the checklist after decision-reasons card, before the routes card.
-  const step3 = $("step3");
-  const routesCard = $("routes").closest(".card");
-  step3.insertBefore(card, routesCard);
+  // Insert the checklist before the "Ways to send it" block.
+  $("routes-section").insertAdjacentElement("beforebegin", card);
 }
 
 function renderRoutes(container: HTMLElement): void {
@@ -508,16 +533,16 @@ function renderRoutes(container: HTMLElement): void {
     : [];
   container.innerHTML = "";
   if (routes.length === 0) {
-    container.innerHTML = "<p class='hint'>We could not tell your state from the notice. We show Louisiana (LA) and Nebraska (NE) in this demo.</p>";
+    container.innerHTML = "<p class='p small'>We could not tell your state from the notice. We show Louisiana (LA) and Nebraska (NE) in this demo.</p>";
     return;
   }
   for (const route of routes) {
     const card = document.createElement("div");
-    card.className = "route-card";
+    card.className = "route-row";
     card.innerHTML = `
-      <span class="icon" aria-hidden="true">${routeIcon(route)}</span>
+      <span class="ico" aria-hidden="true">${routeIconSvg(route.method)}</span>
       <span class="body">
-        <span class="method">${escapeHtml(route.method)}</span><br>
+        <span class="method">${escapeHtml(route.method)}</span>
         <span class="detail">${escapeHtml(route.label)}<br>${escapeHtml(route.detail ?? "")}</span>
       </span>
       <button class="copy-btn" type="button">Copy</button>
@@ -528,17 +553,6 @@ function renderRoutes(container: HTMLElement): void {
       copyBtn.textContent = "Copied";
     });
     container.appendChild(card);
-  }
-}
-
-function routeIcon(route: SubmissionRoute): string {
-  switch (route.method) {
-    case "online": case "qr": return "🌐";
-    case "email": return "✉️";
-    case "fax": return "📠";
-    case "mail": return "📬";
-    case "phone": return "📞";
-    case "in-person": return "🏢";
   }
 }
 
@@ -622,7 +636,7 @@ function openSampleSheet(kind: "notice" | "proof"): void {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "doc";
-    btn.textContent = doc.label;
+    btn.innerHTML = `<span class="ico" aria-hidden="true">${ICON.file}</span><span><b>${escapeHtml(doc.label)}</b></span>`;
     btn.addEventListener("click", async () => {
       closeSampleSheet();
       await useSampleDoc(doc);
@@ -701,6 +715,7 @@ function escapeHtml(s: string): string {
 }
 
 function init(): void {
+  if (isSampleMode()) document.body.classList.add("sample-mode");
   renderManualFields();
 
   // Sample_Mode gate on both file inputs (no-op when the flag is off).
@@ -761,6 +776,10 @@ function init(): void {
   });
 
   $("use-all-samples").addEventListener("click", () => void useAllSampleProof());
+
+  $("to-routes").addEventListener("click", () => {
+    $("routes-section").scrollIntoView({ behavior: "smooth" });
+  });
 
   $("to-step4").addEventListener("click", () => {
     hideError();

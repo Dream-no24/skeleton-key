@@ -1,0 +1,121 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Run Command
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+I'll rerun the script with a regex for that spot (saved to a temp file this time).
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now the rest of the Medicaid edits (emoji rep removed).
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Run Command
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Both apps now use the direction A layout from `docs/design/mock.html`. All 360 tests pass, `tsc` is clean for both apps and `mcp`, and both builds, the size check and the secret scan pass. Nothing was deployed or pushed. I couldn't open the pages in a browser here, and I didn't open any image files, so the visual match to the mock is unchecked.
+
+- **Shared design system:** `apps/shared/skeleton-key.css` holds the tokens, the 420px centered column and every component style. Both build scripts copy it to `dist/assets/skeleton-key.css`. `apps/shared/icons.ts` holds the inline SVG icons, and the emoji are gone.
+- **Layout:** Both apps follow your per-screen layout. The "Step N of 4" chip is on every screen except the result screens. Result screens show the "See the law" expandable, and it opens automatically when the status is NEEDS_MORE.
+- **Medicaid result:** a green pill, one sentence, a 64px hours number, and a list with work hours, income and reply-by date. Form download, `.ics` files, the exemption checklist and the routes list are unchanged.
+- **SNAP result:** a green pill, the months-left number, and a 12-month grid. A "Show all 36 months" toggle keeps the tappable 36-month tracker.
+- **Buttons:** In the sample-only demo the camera button is hidden, and "Try a sample letter" takes the primary button's place.
+- **Tests:** Selectors and expected text changed where the markup changed. I added `apps/shared/design.test.ts`. It checks the tokens, that there are no gradients, side-stripe borders, inline styles or emoji, and that both pages link the shared CSS.
+
+**Differences from the mock:**
+- **Contrast:** The mock's `#3182F6` and `#0B8A5A` fail 4.5:1 for text. They stay on fills, icons and the progress bar. Button fills and text use `#1B64DA` (blue) and `#07784D` (green).
+- **Medicaid steps:** Medicaid has 5 screens, so the form and send screens both read "Step 4 of 4".
+- **Manual number entry:** Typing numbers by hand now sits in a "Type your numbers instead" expander on the proof screen.
+- **Medicaid sample flag:** The Medicaid demo flag was an inline script, which its CSP (`script-src 'self'`) would block. It now loads from `/sample-flag.js`.
+- **SNAP CSP:** The SNAP `_headers` file drops `'unsafe-inline'` from `style-src`, since no inline styles remain.

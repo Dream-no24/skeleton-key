@@ -24,6 +24,8 @@ await build({
 });
 
 await cp("apps/medicaid-work/public", DIST, { recursive: true });
+await mkdir(`${DIST}/assets`, { recursive: true });
+await copyFile("apps/shared/skeleton-key.css", `${DIST}/assets/skeleton-key.css`);
 await cp("samples", `${DIST}/samples`, { recursive: true });
 
 // The official LA verification form, filled in-browser with pdf-lib.

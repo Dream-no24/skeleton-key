@@ -23,7 +23,9 @@ import {
   currentMonthKey,
   decidingReasons,
   escapeHtml,
+  monthFullName,
 } from "./month-view.js";
+import { ICON, routeIconSvg } from "../../shared/icons.js";
 
 /** Month used when the sample pay stubs are loaded (docs: November 2026). */
 const SAMPLE_MONTH: MonthKey = "2026-11";
@@ -60,8 +62,15 @@ function showStep(step: number): void {
   for (const el of Array.from(document.querySelectorAll<HTMLElement>(".step"))) {
     el.classList.toggle("active", el.id === `step${step}`);
   }
-  for (const dot of Array.from(document.querySelectorAll<HTMLElement>("#progress .dot"))) {
-    dot.classList.toggle("done", Number(dot.dataset.step) <= step);
+  const pct = Math.min(step, 4) * 25;
+  const bar = $("progress");
+  bar.setAttribute("aria-valuenow", String(pct));
+  const fill = bar.querySelector<HTMLElement>("i");
+  if (fill) fill.style.width = `${pct}%`;
+  const heading = document.querySelector<HTMLElement>(".step.active .q");
+  if (heading) {
+    heading.setAttribute("tabindex", "-1");
+    heading.focus({ preventScroll: true });
   }
   window.scrollTo({ top: 0 });
 }
@@ -110,20 +119,21 @@ function renderCountdown(): void {
   el.style.display = "block";
   el.textContent =
     days > 0
-      ? `⏳ ${days} day${days === 1 ? "" : "s"} left to answer.`
-      : `⚠ Your deadline was ${deadline}. Contact your state SNAP office now.`;
+      ? `${days} day${days === 1 ? "" : "s"} left to answer.`
+      : `Your deadline was ${deadline}. Contact your state SNAP office now.`;
 }
 
 async function processNotice(file: File): Promise<void> {
   const explanation = parseNoticeResponse(await callAi("explain", file));
   state.explanation = explanation;
   $("notice-fields").innerHTML = `
-    <p class="kv"><b>What they ask:</b> ${escapeHtml(explanation.request || "—")}</p>
-    <p class="kv"><b>Deadline:</b> ${escapeHtml(explanation.deadlineDate ?? "not stated")}</p>
-    <p class="kv"><b>Case ID:</b> ${escapeHtml(explanation.caseId ?? "not stated")}</p>
-    <p class="kv"><b>How to answer:</b> ${escapeHtml(explanation.howToRespond || "—")}</p>
+    <p class="kv"><b>What they ask</b> ${escapeHtml(explanation.request || "—")}</p>
+    <p class="kv"><b>Deadline</b> ${escapeHtml(explanation.deadlineDate ?? "not stated")}</p>
+    <p class="kv"><b>Case ID</b> ${escapeHtml(explanation.caseId ?? "not stated")}</p>
+    <p class="kv"><b>How to answer</b> ${escapeHtml(explanation.howToRespond || "—")}</p>
   `;
   $("notice-result").classList.remove("hidden");
+  $("step1").classList.add("ready"); // Next becomes the main button
   renderCountdown();
 }
 
@@ -163,9 +173,7 @@ function renderManualFields(): void {
     input.type = f.type;
     input.dataset.factsKey = f.key;
     if (f.type === "checkbox") {
-      input.style.width = "28px";
-      input.style.height = "28px";
-      input.style.minHeight = "28px";
+      label.className = "check";
       label.insertBefore(input, label.firstChild);
     } else {
       label.appendChild(input);
@@ -217,7 +225,10 @@ function renderProofList(): void {
     const h = typeof facts.workHoursThisMonth === "number" ? facts.workHoursThisMonth : 0;
     total += h;
     const li = document.createElement("li");
-    li.textContent = `${proofLabels.get(key) ?? key} — ${h > 0 ? `${trimNum(h)} hours` : "no hours read"}`;
+    li.className = "doc";
+    li.innerHTML = `<span class="ico ok" aria-hidden="true">${ICON.check}</span><div><b>${escapeHtml(
+      proofLabels.get(key) ?? key
+    )}</b><small>${h > 0 ? `${trimNum(h)} hours` : "no hours read"}</small></div>`;
     list.appendChild(li);
   }
   $("proof-totals").textContent =
@@ -230,7 +241,7 @@ function refreshCheckButton(): void {
   const btn = $<HTMLButtonElement>("check-status");
   const busy = pendingProofReads.size > 0 || loadingAllSamples;
   btn.disabled = busy;
-  btn.textContent = busy ? "Reading your proof…" : "Next: See my months";
+  btn.textContent = busy ? "Reading your proof…" : "See my months";
 }
 
 async function doProcessProof(file: File, sampleDoc?: SampleDoc): Promise<void> {
@@ -265,10 +276,23 @@ function processProof(file: File, sampleDoc?: SampleDoc): Promise<void> {
 
 // ── Step 3: month decision + 36-month tracker ───────────────────────────────
 
-const STATUS_TEXT: Record<Decision["status"], string> = {
-  MEETS: "MEETS — this month counts as working",
-  EXEMPT: "EXEMPT — the time limit does not apply",
-  NEEDS_MORE: "NEEDS MORE — this month may count toward your 3",
+function monthName(): string {
+  return monthFullName(state.targetMonth);
+}
+
+function statusText(status: Decision["status"]): string {
+  const m = monthName();
+  return status === "MEETS"
+    ? `${m} counts as working`
+    : status === "EXEMPT"
+      ? `${m}: the time limit does not apply`
+      : `${m} may count toward your 3`;
+}
+
+const STATUS_SUMMARY: Record<Decision["status"], string> = {
+  MEETS: "Working months do not use up your 3.",
+  EXEMPT: "This month does not use up any of your 3 months.",
+  NEEDS_MORE: "This month may use up 1 of your 3 months.",
 };
 
 function decideAndRender(): void {
@@ -284,7 +308,19 @@ function decideAndRender(): void {
 }
 
 function renderDecision(decision: Decision): void {
-  $("decision-chip").innerHTML = `<span class="chip ${decision.status}">${STATUS_TEXT[decision.status]}</span>`;
+  $("decision-chip").innerHTML =
+    `<span class="pill ${decision.status}">${decision.status === "MEETS" ? ICON.check : ""}${escapeHtml(statusText(decision.status))}</span>`;
+  $("decision-summary").textContent = STATUS_SUMMARY[decision.status];
+  const hours = state.facts.workHoursThisMonth;
+  const programHours = state.facts.workProgramHoursThisMonth;
+  $("fact-hours").textContent =
+    hours !== undefined
+      ? `${trimNum(hours)} (need 80)`
+      : programHours !== undefined
+        ? `${trimNum(programHours)} in a work program (need 80)`
+        : "not given";
+  const raw = state.explanation?.deadlineDate;
+  $("fact-reply").textContent = raw ?? "not stated";
   const reasons = $("decision-reasons");
   reasons.innerHTML = "";
   for (const r of decidingReasons(decision)) {
@@ -292,13 +328,12 @@ function renderDecision(decision: Decision): void {
     const div = document.createElement("div");
     div.className = "reason";
     div.innerHTML = `
-      <span class="law-pill">${escapeHtml(word)}</span>
+      <span class="tag">${escapeHtml(word)}</span>
       <div>${escapeHtml(r.reason)}</div>
-      <details class="law"><summary>Show the law</summary>
-        <div class="citation">${escapeHtml(r.source)}</div>
-      </details>`;
+      <div class="citation">${escapeHtml(r.source)}</div>`;
     reasons.appendChild(div);
   }
+  ($("law-details") as HTMLDetailsElement).open = decision.status === "NEEDS_MORE";
 }
 
 function renderExemptionChecklist(): void {
@@ -306,10 +341,9 @@ function renderExemptionChecklist(): void {
   list.innerHTML = "";
   for (const t of EXEMPTION_TOGGLES) {
     const label = document.createElement("label");
-    label.style.cssText = "display:flex;align-items:center;gap:10px;margin:8px 0;font-size:17px;";
+    label.className = "check";
     const cb = document.createElement("input");
     cb.type = "checkbox";
-    cb.style.cssText = "width:28px;height:28px;min-height:28px;flex-shrink:0;";
     cb.dataset.factsKey = t.factsKey;
     cb.addEventListener("change", () => {
       if (cb.checked) manualFacts[t.factsKey] = true;
@@ -334,15 +368,15 @@ function renderTracker(): void {
 
   const grid = $("month-grid");
   grid.innerHTML = "";
-  for (const key of s.window) {
+  s.window.forEach((key, i) => {
     const entry: MonthEntry = state.entries[key] ?? "none";
     const { name, year } = monthLabel(key);
     const isCurrent = key === state.targetMonth;
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = `${entry}${isCurrent ? " current" : ""}`;
+    btn.className = `${entry}${isCurrent ? " current" : ""}${i < s.window.length - 12 ? " older" : ""}`;
     btn.dataset.month = key;
-    btn.innerHTML = `<b>${escapeHtml(name)}</b>${escapeHtml(year)}`;
+    btn.innerHTML = `<b>${escapeHtml(name)}</b><span aria-hidden="true">${escapeHtml(year)}</span>`;
     btn.setAttribute("aria-label", `${name} 20${year}: ${ENTRY_WORDS[entry]}${isCurrent ? " (this month, set from your numbers)" : ""}`);
     if (isCurrent) btn.disabled = true;
     else
@@ -353,7 +387,7 @@ function renderTracker(): void {
         renderTracker();
       });
     grid.appendChild(btn);
-  }
+  });
   buildReminders();
   renderRoutes();
 }
@@ -363,14 +397,13 @@ function renderTracker(): void {
 function renderRoutes(): void {
   const box = $("routes");
   box.innerHTML = "";
-  const icons: Record<string, string> = { online: "🌐", email: "✉", fax: "📠", mail: "📬", phone: "📞", "in-person": "🏢", qr: "🌐" };
   for (const route of getSnapRoutes()) {
     const card = document.createElement("div");
-    card.className = "route-card";
+    card.className = "route-row";
     card.innerHTML = `
-      <span class="icon" aria-hidden="true">${icons[route.method] ?? "📄"}</span>
+      <span class="ico" aria-hidden="true">${routeIconSvg(route.method)}</span>
       <span class="body">
-        <span class="method">${escapeHtml(route.method)}</span><br>
+        <span class="method">${escapeHtml(route.method)}</span>
         <span class="detail">${escapeHtml(route.label)}<br>${escapeHtml(route.detail ?? "")}</span>
       </span>`;
     box.appendChild(card);
@@ -402,7 +435,7 @@ function openSampleSheet(kind: "notice" | "proof"): void {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "doc";
-    btn.textContent = doc.label;
+    btn.innerHTML = `<span class="ico" aria-hidden="true">${ICON.file}</span><span><b>${escapeHtml(doc.label)}</b></span>`;
     btn.addEventListener("click", async () => {
       $("samplesheet").classList.remove("open");
       await useSampleDoc(doc);
@@ -461,6 +494,7 @@ async function useAllSampleProof(): Promise<void> {
 // ── Wiring ───────────────────────────────────────────────────────────────────
 
 function init(): void {
+  if (isSampleMode()) document.body.classList.add("sample-mode");
   renderManualFields();
   renderExemptionChecklist();
   setTargetMonth(state.targetMonth);
@@ -496,6 +530,12 @@ function init(): void {
   $("try-samples-proof").addEventListener("click", () => openSampleSheet("proof"));
   $("close-sheet").addEventListener("click", () => $("samplesheet").classList.remove("open"));
   $("use-all-samples").addEventListener("click", () => void useAllSampleProof());
+  $("toggle-months").addEventListener("click", () => {
+    const grid = $("month-grid");
+    const all = grid.classList.toggle("all");
+    $("toggle-months").setAttribute("aria-expanded", String(all));
+    $("toggle-months").textContent = all ? "Show last 12 months" : "Show all 36 months";
+  });
 
   $("to-step2").addEventListener("click", () => {
     hideError();
