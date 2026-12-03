@@ -1,0 +1,41 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+Tests run from repo root.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+I couldn't reproduce the failure, so I changed no code. The test passes with the current code.
+
+- **Current state:** The full suite passes (360/360). I ran it three times, and I ran the Medicaid tests three more times with the CPU loaded. All of those runs passed.
+- **UI:** It hasn't regressed. `renderProofList` still renders one `<li>` per proof in `#proof-list`. The flattening is already committed in 98ed4c0, and the working tree was clean.
+- **Test selector:** It isn't stale. `#proof-list li` still matches the rendered rows. The two assertions that can produce "expected 1 to be 2" are the proof row count and `factsCall`, and both hold.
+- **Likely cause:** If it failed for you, I suspect timing. The test waits a fixed 150 ms after "Use all sample proof" and then expects both proof reads to be done. I didn't confirm this.
+- **Running it:** Run the test from the repo root. From `apps/medicaid-work` it fails differently, because the test reads `apps/medicaid-work/public/index.html` by a path relative to the root.
+- **Builds:** `build:app` and `build:snap` both succeeded.
+
+If it comes back, send me the exact command and the full failure output. I can then replace the fixed wait with a wait on the condition.
