@@ -15,6 +15,7 @@ import { parseFactsResponse } from "../../../engine/extractor/facts.js";
 import type { Facts, Decision, NoticeExplanation } from "../../../engine/types.js";
 import { SAMPLE_DOCS, isSampleMode, gateFileInput, loadSampleFile, fileToBase64 } from "./sample-mode.js";
 import type { SampleDoc } from "./sample-mode.js";
+import { friendlyDate } from "../../shared/format.js";
 import {
   NEXT_ENTRY,
   ENTRY_WORDS,
@@ -231,10 +232,9 @@ function renderProofList(): void {
     )}</b><small>${h > 0 ? `${trimNum(h)} hours` : "no hours read"}</small></div>`;
     list.appendChild(li);
   }
+  $("proof-totals-row").classList.toggle("hidden", proofContributions.size === 0);
   $("proof-totals").textContent =
-    proofContributions.size === 0
-      ? ""
-      : `Total so far: ${trimNum(total)} hours. Hours from every proof are added together.`;
+    proofContributions.size === 0 ? "" : `${trimNum(total)} h`;
 }
 
 function refreshCheckButton(): void {
@@ -320,7 +320,7 @@ function renderDecision(decision: Decision): void {
         ? `${trimNum(programHours)} in a work program (need 80)`
         : "not given";
   const raw = state.explanation?.deadlineDate;
-  $("fact-reply").textContent = raw ?? "not stated";
+  $("fact-reply").textContent = raw ? friendlyDate(raw) : "not stated";
   const reasons = $("decision-reasons");
   reasons.innerHTML = "";
   for (const r of decidingReasons(decision)) {
@@ -501,11 +501,23 @@ function init(): void {
 
   const noticeInput = $<HTMLInputElement>("notice-file");
   const proofInput = $<HTMLInputElement>("proof-file");
-  gateFileInput(noticeInput, (doc) => void useSampleDoc(doc));
-  gateFileInput(proofInput, (doc) => void useSampleDoc(doc));
-  if (isSampleMode()) {
-    for (const id of ["notice-note", "proof-note"]) $(id).classList.remove("hidden");
-  }
+  gateFileInput(noticeInput);
+  gateFileInput(proofInput);
+
+  // Primary camera button: opens the (hidden) file input. The sample-only
+  // demo never takes a file, so it opens the sample list instead.
+  $("take-photo").addEventListener("click", () => {
+    if (isSampleMode()) openSampleSheet("notice");
+    else noticeInput.click();
+  });
+  $("notice-sample-row").addEventListener("click", () => {
+    const doc = SAMPLE_DOCS.find((d) => d.kind === "notice");
+    if (doc) void useSampleDoc(doc);
+  });
+  $("skip-notice").addEventListener("click", () => {
+    hideError();
+    showStep(2);
+  });
 
   noticeInput.addEventListener("change", async () => {
     const file = noticeInput.files?.[0];
@@ -526,8 +538,10 @@ function init(): void {
     }
   });
 
-  $("try-samples").addEventListener("click", () => openSampleSheet("notice"));
-  $("try-samples-proof").addEventListener("click", () => openSampleSheet("proof"));
+  $("try-samples-proof").addEventListener("click", () => {
+    if (isSampleMode()) openSampleSheet("proof");
+    else proofInput.click();
+  });
   $("close-sheet").addEventListener("click", () => $("samplesheet").classList.remove("open"));
   $("use-all-samples").addEventListener("click", () => void useAllSampleProof());
   $("toggle-months").addEventListener("click", () => {

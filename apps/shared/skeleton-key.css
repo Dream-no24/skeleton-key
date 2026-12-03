@@ -109,19 +109,9 @@ h2.sub-q { font: 700 18px/1.3 var(--font); letter-spacing: -.01em; margin: 26px 
 .btn:active { filter: brightness(.94); }
 .btn:disabled { opacity: .6; cursor: default; }
 
-/* Step 1 button logic: camera is the primary when real uploads are allowed;
-   in the sample-only demo the sample button takes that place. */
-.step .cam-btn { order: 0; }
-.step .next-btn { order: 0; }
-.step .sample-btn { order: 2; }
-.sample-mode .cam-btn { display: none; }
-.sample-mode .step:not(.ready) .sample-btn {
-  order: 0; min-height: 56px; border-radius: var(--r-btn); background: var(--accentInk); color: #fff; font-size: 17px;
-}
-.step.ready .cam-btn { display: none; }
-.step.ready .next-btn { order: 0; min-height: 56px; border-radius: var(--r-btn); background: var(--accentInk); color: #fff; font-size: 17px; }
-.step.ready .sample-btn { order: 2; background: var(--soft); color: var(--ink); min-height: 48px; font-size: 15px; }
-.step:not(.ready) .next-btn { order: 3; }
+/* Step 1: the camera button is primary. Once a notice is read, "Next" takes its place. */
+.step.ready .cam-btn, .step.ready .skip-btn { display: none; }
+.step.ready .next-btn { min-height: 56px; border-radius: var(--r-btn); background: var(--accentInk); color: #fff; font-size: 17px; }
 .need-ready { display: none; }
 .step.ready .need-ready { display: flex; }
 
@@ -145,19 +135,8 @@ a.doc { text-decoration: none; }
 .doc .chev { color: var(--sub); flex: none; }
 ul.docs { list-style: none; padding: 0; margin: 0; }
 
-.sample-only-note {
-  display: block; background: var(--errSoft); color: var(--errInk); border-radius: 10px;
-  padding: 8px 10px; font: 700 14px var(--font); margin: 8px 0;
-}
-.doc input[type="file"], .filebox input[type="file"] { max-width: 100%; font: 14px var(--font); }
-.doc .file-col, .filebox .file-col { flex: 1; min-width: 0; }
-/* Step-1 intake: plain section. The sample select is the only bordered element. */
-.filebox { margin-top: 14px; display: flex; gap: 12px; align-items: center; color: var(--ink); }
-.filebox b { font: 600 15px var(--font); color: var(--ink); display: block; }
-select.sample-select {
-  width: 100%; min-height: 48px; font: 500 15px var(--font); padding: 8px 10px; margin-top: 6px;
-  border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink);
-}
+/* Real file input: kept in the page for the primary button, never shown. */
+.file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); opacity: 0; pointer-events: none; }
 
 /* ── Forms ── */
 label { display: block; font: 500 15px var(--font); color: var(--ink); margin: 14px 0 6px; }
@@ -234,7 +213,7 @@ details.law[open] > summary svg { transform: rotate(90deg); }
   min-height: 44px; min-width: 64px; border: 0; border-radius: 12px; background: var(--soft);
   color: var(--ink); font: 600 14px var(--font); cursor: pointer; padding: 0 12px;
 }
-#routes-section h2, .routes-head { font: 700 18px/1.3 var(--font); margin: 28px 0 0; }
+.routes-head { font: 700 18px/1.3 var(--font); margin: 28px 0 0; }
 
 /* ── SNAP months ── */
 #month-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 16px; }

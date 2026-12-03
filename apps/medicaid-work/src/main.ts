@@ -24,6 +24,7 @@ import {
 import type { SampleDoc } from "./sample-mode.js";
 import { createNavWarning } from "./nav-warning.js";
 import { ICON, routeIconSvg } from "../../shared/icons.js";
+import { friendlyDate } from "../../shared/format.js";
 
 // ── App state ────────────────────────────────────────────────────────────────
 
@@ -303,20 +304,17 @@ function renderProofList(): void {
     const li = document.createElement("li");
     li.className = "doc";
     const hoursText = hours > 0 ? `${trimNum(hours)} hours` : "no hours read";
-    const payText = pay > 0 ? `$${trimNum(pay)} pay` : "";
+    const payText = pay > 0 ? `$${trimNum(pay)}` : "";
     li.innerHTML = `<span class="ico ok" aria-hidden="true">${ICON.check}</span><div><b>${escapeHtml(label)}</b><small>${escapeHtml(
-      `${hoursText}${payText ? `, ${payText}` : ""}`
+      `${hoursText}${payText ? ` · ${payText}` : ""}`
     )}</small></div>`;
     list.appendChild(li);
   }
-  const totals = $("proof-totals");
-  if (proofContributions.size === 0) {
-    totals.textContent = "";
-  } else {
-    totals.textContent =
-      `Total so far: ${trimNum(totalHours)} hours, $${trimNum(totalPay)} pay. ` +
-      "Hours from every proof are added together.";
-  }
+  $("proof-totals-row").classList.toggle("hidden", proofContributions.size === 0);
+  $("proof-totals").textContent =
+    proofContributions.size === 0
+      ? ""
+      : `${trimNum(totalHours)} h · $${trimNum(totalPay)}`;
 }
 
 function manualFactsRecord(facts: Facts): Record<string, unknown> {
@@ -457,7 +455,8 @@ function renderDecision(): void {
   $("big-hours").textContent = trimNum(hours);
   $("fact-hours").textContent = `${trimNum(hours)} (need 80)`;
   $("fact-income").textContent = `$${trimNum(income)} (need $580)`;
-  $("fact-reply").textContent = state.explanation?.deadlineDate ?? "not stated";
+  const reply = state.explanation?.deadlineDate;
+  $("fact-reply").textContent = reply ? friendlyDate(reply) : "not stated";
 
   const reasons = $("decision-reasons");
   reasons.innerHTML = "";
@@ -477,8 +476,6 @@ function renderDecision(): void {
 
   // Exemption checklist — only shown when NEEDS_MORE.
   renderExemptionChecklist(decision);
-
-  renderRoutes($("routes"));
 }
 
 function renderExemptionChecklist(decision: Decision): void {
@@ -523,8 +520,8 @@ function renderExemptionChecklist(decision: Decision): void {
     card.appendChild(label);
   }
 
-  // Insert the checklist before the "Ways to send it" block.
-  $("routes-section").insertAdjacentElement("beforebegin", card);
+  // Insert the checklist right after the "See the law" block.
+  $("law-details").insertAdjacentElement("afterend", card);
 }
 
 function renderRoutes(container: HTMLElement): void {
@@ -721,14 +718,19 @@ function init(): void {
   // Sample_Mode gate on both file inputs (no-op when the flag is off).
   const noticeInput = $<HTMLInputElement>("notice-file");
   const proofInput = $<HTMLInputElement>("proof-file");
-  gateFileInput(noticeInput, (doc) => void useSampleDoc(doc));
-  gateFileInput(proofInput, (doc) => void useSampleDoc(doc));
+  gateFileInput(noticeInput);
+  gateFileInput(proofInput);
 
-  if (isSampleMode()) {
-    for (const id of ["notice-note", "proof-note"]) {
-      $(id).classList.remove("hidden");
-    }
-  }
+  // Primary camera button: opens the (hidden) file input. The sample-only
+  // demo never takes a file, so it opens the sample list instead.
+  $("take-photo").addEventListener("click", () => {
+    if (isSampleMode()) openSampleSheet("notice");
+    else noticeInput.click();
+  });
+  $("notice-sample-row").addEventListener("click", () => {
+    const doc = SAMPLE_DOCS.find((d) => d.kind === "notice");
+    if (doc) void useSampleDoc(doc);
+  });
 
   // Real file picks (production mode only; disabled in Sample_Mode).
   noticeInput.addEventListener("change", async () => {
@@ -752,7 +754,10 @@ function init(): void {
   });
 
   $("try-samples").addEventListener("click", () => openSampleSheet("notice"));
-  $("try-samples-proof").addEventListener("click", () => openSampleSheet("proof"));
+  $("try-samples-proof").addEventListener("click", () => {
+    if (isSampleMode()) openSampleSheet("proof");
+    else proofInput.click();
+  });
   $("close-sheet").addEventListener("click", closeSampleSheet);
 
   $("to-step2").addEventListener("click", () => {
@@ -778,7 +783,9 @@ function init(): void {
   $("use-all-samples").addEventListener("click", () => void useAllSampleProof());
 
   $("to-routes").addEventListener("click", () => {
-    $("routes-section").scrollIntoView({ behavior: "smooth" });
+    hideError();
+    showStep(5);
+    renderRoutes($("routes-final"));
   });
 
   $("to-step4").addEventListener("click", () => {

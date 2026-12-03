@@ -101,7 +101,7 @@ describe("gateFileInput", () => {
     // Force sample mode for this test (kept active during the dispatch too).
     (globalThis as { __SAMPLE_MODE__?: boolean }).__SAMPLE_MODE__ = true;
     try {
-      gateFileInput(input as unknown as HTMLInputElement, () => {}, fakeHost() as never);
+      gateFileInput(input as unknown as HTMLInputElement);
 
       const evt = { preventDefault: vi.fn(), dataTransfer: { files: [{ name: "x.png" }] } };
       input.dispatch("drop", evt);
@@ -115,30 +115,21 @@ describe("gateFileInput", () => {
     }
   });
 
-  it("disables the input and inserts the sample select + warning label", () => {
+  it("disables the input and adds no select or warning box", () => {
     const input = fakeInput();
-    const host = fakeHost();
     (globalThis as { __SAMPLE_MODE__?: boolean }).__SAMPLE_MODE__ = true;
     try {
-      gateFileInput(input as unknown as HTMLInputElement, () => {}, host as never);
+      gateFileInput(input as unknown as HTMLInputElement);
     } finally {
       delete (globalThis as { __SAMPLE_MODE__?: boolean }).__SAMPLE_MODE__;
     }
     expect(input.disabled).toBe(true);
-    expect(input.style.display).toBe("none");
-    // the warning label was inserted right after the input
-    expect(input.siblings.length).toBe(1);
-    // the select (last created element) holds a placeholder + one option per sample doc
-    const select = host.created.find(
-      (el) => (el as { className: string }).className === "sample-select"
-    ) as unknown as { children: unknown[]; className: string } | undefined;
-    expect(select!.className).toBe("sample-select");
-    expect(select!.children.length).toBe(1 + SAMPLE_DOCS.length);
+    expect(input.siblings.length).toBe(0);
   });
 
   it("leaves the input untouched when Sample_Mode is off", () => {
     const input = fakeInput();
-    gateFileInput(input as unknown as HTMLInputElement, () => {}, fakeHost() as never);
+    gateFileInput(input as unknown as HTMLInputElement);
     expect(input.disabled).toBe(false);
     expect(input.siblings.length).toBe(0);
   });

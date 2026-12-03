@@ -206,8 +206,7 @@ describe("slow /ai — pending-proof race (deployed-bug regression)", () => {
     await flush(300);
     // 44 + 38 = 82 h, $506 + $437 = $943 → the decision must be MEETS now.
     expect($("decision-chip").textContent).toContain("You meet the rule");
-    expect($("proof-totals").textContent).toContain("82 hours");
-    expect($("proof-totals").textContent).toContain("$943");
+    expect($("proof-totals").textContent).toBe("82 h · $943");
   });
 
   it("Check my status is disabled while /ai proof reads are pending, then decides with the sum", async () => {
@@ -289,11 +288,10 @@ describe("sample flow wiring (deployed-bug regression)", () => {
     // Running proof list: one entry per stub, with hours and pay.
     const items = Array.from(document.querySelectorAll("#proof-list li"));
     expect(items.length).toBe(2);
-    expect(items[0]!.textContent).toContain("Pay stub 1 (sample)44 hours, $506 pay");
-    expect(items[1]!.textContent).toContain("Pay stub 2 (sample)38 hours, $437 pay");
-    expect($("proof-totals").textContent).toContain("82 hours");
-    expect($("proof-totals").textContent).toContain("$943");
-    expect($("use-all-samples").textContent).toContain("Use all sample proof");
+    expect(items[0]!.textContent).toContain("Pay stub 1 (sample)44 hours · $506");
+    expect(items[1]!.textContent).toContain("Pay stub 2 (sample)38 hours · $437");
+    expect($("proof-totals").textContent).toBe("82 h · $943");
+    expect($("use-all-samples").textContent).toBe("Use sample pay stubs");
 
     // Step 3: evaluate (44 + 38 = 82 hours → MEETS work-hours; $506+$437=$943 → MEETS income).
     $("check-status").click();
@@ -305,7 +303,13 @@ describe("sample flow wiring (deployed-bug regression)", () => {
     expect(reasons.textContent).not.toContain("not provided");
     // Exemption checklist is hidden when MEETS.
     expect(document.getElementById("exemption-checklist")).toBeNull();
-    expect($("routes").children.length).toBeGreaterThan(0);
+    expect($("fact-reply").textContent).toBe("Jan 15, 2027");
+    // "Ways to send it" is not on the result screen; the secondary button opens it.
+    expect(document.getElementById("routes")).toBeNull();
+    $("to-routes").click();
+    expect(activeStep()).toBe("step5");
+    expect($("routes-final").children.length).toBeGreaterThan(0);
+    $("check-status").click();
 
     // Step 4: LA form filled on the served template + .ics reminders.
     $("to-step4").click();

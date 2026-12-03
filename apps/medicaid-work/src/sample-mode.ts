@@ -1,8 +1,8 @@
 /**
  * Sample_Mode gate for the public demo.
  *
- * When window.__SAMPLE_MODE__ is true, every file input is replaced by a
- * select of bundled sample documents, and drag-drop / paste are blocked,
+ * When window.__SAMPLE_MODE__ is true, every file input is disabled
+ * (bundled samples are used instead), and drag-drop / paste are blocked,
  * so real documents can never be uploaded to the demo.
  */
 
@@ -49,22 +49,12 @@ export function makeSampleModeGuard(active: () => boolean) {
 
 /**
  * Gate one file input for Sample_Mode.
- * - When active: hides the input, inserts a <select> of sample documents,
- *   renders the "Do not upload real documents" label next to it, and blocks
- *   drag-drop and paste.
+ * - When active: disables the input (the demo never accepts a file) and
+ *   blocks drag-drop and paste. The page shows one "do not upload real
+ *   documents" line in its info strip.
  * - When inactive: the input stays a normal camera/file picker.
- *
- * `host` defaults to the real document; tests may pass a stub.
  */
-export function gateFileInput(
-  inputEl: HTMLInputElement,
-  onPick: (doc: SampleDoc) => void,
-  host: {
-    createElement(tag: string): HTMLElement;
-    createTextNode(text: string): Text;
-    getElementById(id: string): HTMLElement | null;
-  } = document
-): void {
+export function gateFileInput(inputEl: HTMLInputElement): void {
   const guard = makeSampleModeGuard(() => isSampleMode());
   inputEl.addEventListener("dragover", guard as EventListener);
   inputEl.addEventListener("drop", guard as EventListener);
@@ -74,34 +64,7 @@ export function gateFileInput(
     document.addEventListener("paste", guard as EventListener, false);
   }
 
-  if (!isSampleMode()) return;
-
-  inputEl.style.display = "none";
-  inputEl.disabled = true;
-
-  const label = host.createElement("span");
-  label.className = "sample-only-note";
-  label.textContent = "Do not upload real documents";
-  inputEl.insertAdjacentElement("afterend", label);
-
-  const select = host.createElement("select") as unknown as HTMLSelectElement;
-  select.className = "sample-select";
-  const placeholder = host.createElement("option") as unknown as HTMLOptionElement;
-  placeholder.textContent = "Choose a sample document";
-  placeholder.value = "";
-  select.appendChild(placeholder);
-  for (const doc of SAMPLE_DOCS) {
-    const opt = host.createElement("option") as unknown as HTMLOptionElement;
-    opt.value = doc.file;
-    opt.textContent = doc.label;
-    select.appendChild(opt);
-  }
-  select.addEventListener("change", () => {
-    const file = select.value;
-    const doc = SAMPLE_DOCS.find((d) => d.file === file);
-    if (doc) onPick(doc);
-  });
-  label.insertAdjacentElement("afterend", select);
+  if (isSampleMode()) inputEl.disabled = true;
 }
 
 /** Fetch a bundled sample document from /samples and wrap it in a File. */

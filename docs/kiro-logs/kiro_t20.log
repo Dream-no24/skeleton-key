@@ -1,0 +1,94 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Failed: Run Command
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Run Command
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now update tests.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Run Command
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Steps 1 and 2 in both apps now follow the mock. Medicaid's result screen shows "Reply by" as "Jan 15, 2027" and no longer lists the send routes. All 360 tests pass, `tsc` is clean, and both apps are rebuilt. I haven't looked at the pages, per your no-images rule, so the visual match is untested.
+
+- **Warning:** The red boxes and the visible sample `<select>` are gone. The gray strip now reads "Sample demo · do not upload real documents · not an official decision". The file input stays in the page, visually hidden. It is still disabled in the demo, so a real file can't be added.
+- **Step 1:** The page has the heading, one paragraph and one document row. The row reads "Louisiana notice (sample)" / "Use our sample instead of yours" and loads the sample when tapped. The bottom has a primary "Take a photo" and a secondary "Try a sample letter". Once a notice is read, "Next" replaces "Take a photo".
+- **Step 1, SNAP:** The pattern is the same, with the secondary button "Skip — no notice". The SNAP row says "Sample notice (demo)", because the SNAP demo's only notice is a Medicaid sample and I didn't want to call it a SNAP notice.
+- **Step 2:** Proof rows show a check tile, the document name, and "44 hours · $506". A divider row shows the total as "82 h · $943". The bottom has a primary "Check my status" and a secondary "Use sample pay stubs". The run-together text is gone. I added an "Add another document" row in the content, so single-proof adds (school or volunteer letters) still work.
+- **Medicaid result:** The routes list is no longer on this screen. "Ways to send it" now opens the routes screen directly.
+- **Code and tests:** The new `apps/shared/format.ts` formats dates and is also used for SNAP's "Reply by". I removed the `onPick` and `host` parameters from `gateFileInput` in both apps and updated the tests that used them.
+
+Decision for you: I didn't use "Nov 1 – 15" and "Nov 16 – 30" as row titles, because the sample files only state "November 2026". The rows show "Pay stub 1 (sample)" and "Pay stub 2 (sample)" instead. The total row reads "Total so far" for the same reason, since real proofs may not be for November. If you want the mock's wording for the demo, tell me and I'll hard-code it for the samples.
+
+In the demo, "Take a photo" opens the sample list, because the file input is disabled there. A dead button seemed worse.

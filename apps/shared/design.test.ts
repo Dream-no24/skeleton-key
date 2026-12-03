@@ -28,8 +28,12 @@ describe("shared design system", () => {
       expect(html).not.toMatch(/\sstyle=/);
       expect(html).not.toMatch(/\p{Extended_Pictographic}/u);
       expect(html).toContain("Skeleton Key");
-      expect(html).toContain("Sample demo · not an official decision");
-      expect(html).toContain("Try a sample letter");
+      expect(html).toContain("Sample demo · do not upload real documents · not an official decision");
+      // one warning line only: no red boxes, no visible sample <select>
+      expect(html).not.toContain("sample-only-note");
+      expect(html).not.toMatch(/<select/);
+      expect(html.match(/do not upload real documents/gi)?.length ?? 0).toBe(1);
+      expect(html).toContain('class="file-input"');
     });
   }
 });

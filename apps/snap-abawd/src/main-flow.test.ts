@@ -84,16 +84,17 @@ describe("page shell", () => {
     expect($("progress").getAttribute("role")).toBe("progressbar");
   });
 
-  it("replaces file inputs with 'Do not upload real documents' in sample mode", () => {
-    expect(document.body.textContent).toContain("Do not upload real documents");
+  it("shows one 'do not upload real documents' line and disables file inputs in sample mode", () => {
+    expect($("banner").textContent).toContain("do not upload real documents");
+    expect((document.body.textContent ?? "").match(/o not upload real documents/gi)).toHaveLength(1);
+    expect(document.querySelector("select")).toBeNull();
     expect((document.getElementById("proof-file") as HTMLInputElement).disabled).toBe(true);
   });
 });
 
 describe("sample flow", () => {
   it("reads the sample notice", async () => {
-    $("try-samples").click();
-    pick("Notice (demo only, a Medicaid sample)");
+    $("notice-sample-row").click();
     await flush();
     expect($("notice-fields").textContent).toContain("2027-01-15");
     expect(aiTasks).toContain("explain");
@@ -104,7 +105,7 @@ describe("sample flow", () => {
     expect(activeStep()).toBe("step2");
     $("use-all-samples").click();
     await flush(200);
-    expect($("proof-totals").textContent).toContain("82 hours");
+    expect($("proof-totals").textContent).toBe("82 h");
     expect(($("target-month") as HTMLInputElement).value).toBe("2026-11");
   });
 
