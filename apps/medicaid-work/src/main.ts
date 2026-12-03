@@ -10,6 +10,7 @@
 
 import { evaluate } from "../../../engine/rules/medicaid-ce/index.js";
 import { getRoutesForState } from "../../../engine/routes/data.js";
+import { clockNow, daysUntil, renderDemoLine } from "../../shared/demo-clock.js";
 import { generateReminders, toICSFile } from "../../../engine/reminders/index.js";
 import { parseNoticeResponse } from "../../../engine/extractor/notice.js";
 import { parseFactsResponse } from "../../../engine/extractor/facts.js";
@@ -22,6 +23,8 @@ import {
   fileToBase64,
 } from "./sample-mode.js";
 import type { SampleDoc } from "./sample-mode.js";
+import { requestAi, SAVED_READING_NOTE } from "./ai-client.js";
+import type { AiResult } from "./ai-client.js";
 import { createNavWarning } from "./nav-warning.js";
 import { ICON, routeIconSvg } from "../../shared/icons.js";
 import { friendlyDate } from "../../shared/format.js";
@@ -30,6 +33,8 @@ import { watchActionsHeight } from "../../shared/layout.js";
 // ── App state ────────────────────────────────────────────────────────────────
 
 interface AppState {
+  /** True while the flow uses a bundled sample notice (fixed demo date). */
+  demoClock: boolean;
   step: 1 | 2 | 3 | 4 | 5;
   explanation: NoticeExplanation | null;
   facts: Facts;
@@ -39,6 +44,7 @@ interface AppState {
 }
 
 const state: AppState = {
+  demoClock: false,
   step: 1,
   explanation: null,
   facts: {},
@@ -89,57 +95,39 @@ function renderCountdown(): void {
   const deadline = state.explanation?.deadlineDate;
   if (!deadline) {
     el.style.display = "none";
+    renderDemoLine(el, false);
     return;
   }
-  const days = Math.ceil(
-    (new Date(deadline).getTime() - Date.now()) / (24 * 60 * 60 * 1000)
-  );
+  const days = daysUntil(deadline, clockNow(state.demoClock));
   el.style.display = "block";
   el.textContent =
     days > 0
       ? `${days} day${days === 1 ? "" : "s"} left to answer.`
       : `Your deadline was ${deadline}. Call your Medicaid office now.`;
+  renderDemoLine(el, state.demoClock);
 }
 
 // ── AI calls (own Pages Function only) ──────────────────────────────────────
 
-async function callAi(task: "explain" | "facts", file: File): Promise<string> {
+async function callAi(
+  task: "explain" | "facts",
+  file: File,
+  sampleDoc?: SampleDoc
+): Promise<AiResult> {
   const imageBase64 = await fileToBase64(file);
-  let response: Response;
-  try {
-    // The only network call: this app's own Cloudflare Pages Function at /ai.
-    response = await fetch("/ai", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ task, imageBase64, mimeType: file.type || "image/png" }),
-    });
-  } catch {
-    throw new Error(
-      "We could not reach the reading service. Check your internet, then try again."
-    );
-  }
-  let data: { text?: string; error?: string };
-  try {
-    data = (await response.json()) as { text?: string; error?: string };
-  } catch {
-    throw new Error(
-      "The reading service did not answer. Please wait a moment and try again."
-    );
-  }
-  if (!response.ok || typeof data.text !== "string") {
-    throw new Error(
-      data.error
-        ? `The reading service said: ${data.error}`
-        : "The reading service did not answer. Please try again."
-    );
-  }
-  return data.text;
+  return requestAi({
+    task,
+    imageBase64,
+    mimeType: file.type || "image/png",
+    ...(sampleDoc ? { sampleFile: sampleDoc.file } : {}),
+  });
 }
 
 // ── Step 1: notice ──────────────────────────────────────────────────────────
 
 async function processNotice(file: File, sampleDoc?: SampleDoc): Promise<void> {
-  const text = await callAi("explain", file);
+  const { text, fromCache } = await callAi("explain", file, sampleDoc);
+  state.demoClock = sampleDoc !== undefined; // samples use the fixed demo date
   const explanation = parseNoticeResponse(text);
   if (sampleDoc?.state) {
     explanation.state = sampleDoc.state;
@@ -156,6 +144,7 @@ async function processNotice(file: File, sampleDoc?: SampleDoc): Promise<void> {
     <p class="kv"><b>Deadline</b> ${escapeHtml(explanation.deadlineDate ?? "not stated")}</p>
     <p class="kv"><b>Case ID</b> ${escapeHtml(explanation.caseId ?? "not stated")}</p>
     <p class="kv"><b>How to answer</b> ${escapeHtml(explanation.howToRespond || "—")}</p>
+    ${fromCache ? `<p class="p small saved-note">${SAVED_READING_NOTE}</p>` : ""}
   `;
   $("notice-result").classList.remove("hidden");
   $("step1").classList.add("ready"); // Next replaces the camera button
@@ -343,11 +332,16 @@ function refreshCheckButton(): void {
     : "Check my status";
 }
 
+/** Sample proofs shown from a recorded reading (live reader failed). */
+const savedReadings = new Set<string>();
+
 async function doProcessProof(file: File, sampleDoc?: SampleDoc): Promise<void> {
-  const text = await callAi("facts", file);
+  const { text, fromCache } = await callAi("facts", file, sampleDoc);
   const extracted = parseFactsResponse(text);
   const key = sampleDoc ? sampleDoc.file : `${file.name}:${file.size}`;
   proofContributions.set(key, extracted);
+  if (fromCache) savedReadings.add(key);
+  else savedReadings.delete(key);
   proofLabels.set(key, sampleDoc?.label ?? file.name);
   mergeFacts();
   renderProofList();
@@ -356,12 +350,13 @@ async function doProcessProof(file: File, sampleDoc?: SampleDoc): Promise<void> 
     proofContributions.size === 1
       ? "We read 1 proof document. Check your numbers below, then press Check my status."
       : `We read ${proofContributions.size} proof documents. Hours are added together.`;
+  if (savedReadings.size > 0) status.textContent += ` ${SAVED_READING_NOTE}`;
   status.classList.remove("hidden");
   // A decision may already be on screen (the user pressed Check while this
   // proof was still being read, or went back a step). Re-run it so the
   // numbers shown always reflect every proof we have.
   if (state.decision) {
-    state.decision = evaluate(state.facts);
+    state.decision = evaluate(state.facts, () => clockNow(state.demoClock).toISOString());
     renderDecision();
   }
 }
@@ -512,7 +507,7 @@ function renderExemptionChecklist(decision: Decision): void {
       );
       if (step2Input) step2Input.checked = cb.checked;
       mergeFacts();
-      state.decision = evaluate(state.facts);
+      state.decision = evaluate(state.facts, () => clockNow(state.demoClock).toISOString());
       renderDecision();
     });
 
@@ -776,7 +771,7 @@ function init(): void {
       await Promise.allSettled(Array.from(pendingProofReads));
     }
     collectManualFacts();
-    state.decision = evaluate(state.facts);
+    state.decision = evaluate(state.facts, () => clockNow(state.demoClock).toISOString());
     renderDecision();
     showStep(3);
     buildReminders(); // requires deadline; inert if absent

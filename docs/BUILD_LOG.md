@@ -30,3 +30,5 @@
   never failed at runtime). Dropped `exactOptionalPropertyTypes` from the root tsconfig to
   match plain strict mode. `tsc --noEmit` clean for engine, mcp, and the app.
 - Suite: 36 files / 259 tests green.
+- 2026-12-03: Added recorded-reading fallback for bundled samples (src/sample-cache.ts, src/ai-client.ts in both apps) and a 20 s /ai timeout with friendly error; real photos keep the error message.
+- 2026-12-03: Fixed demo clock (today = 2026-12-03) for bundled-sample flows in both apps (apps/shared/demo-clock.ts): days-left banner, evaluatedAt, "Demo date: Dec 3, 2026" line, SNAP default month Nov 2026; real photos keep the real clock. Tests run at a simulated 2027-01-20 (21 days left, MEETS). 55 files / 382 tests green; both apps built.

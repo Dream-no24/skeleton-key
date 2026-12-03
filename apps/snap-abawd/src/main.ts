@@ -6,6 +6,7 @@
  * made in the browser and offered as downloads only.
  */
 
+import { clockNow, daysUntil, renderDemoLine } from "../../shared/demo-clock.js";
 import { evaluate, summarize, entryForDecision } from "../../../engine/rules/snap-abawd/index.js";
 import type { MonthEntry, MonthKey } from "../../../engine/rules/snap-abawd/index.js";
 import { getSnapRoutes } from "../../../engine/routes/index.js";
@@ -15,6 +16,8 @@ import { parseFactsResponse } from "../../../engine/extractor/facts.js";
 import type { Facts, Decision, NoticeExplanation } from "../../../engine/types.js";
 import { SAMPLE_DOCS, isSampleMode, gateFileInput, loadSampleFile, fileToBase64 } from "./sample-mode.js";
 import type { SampleDoc } from "./sample-mode.js";
+import { requestAi, SAVED_READING_NOTE } from "./ai-client.js";
+import type { AiResult } from "./ai-client.js";
 import { friendlyDate } from "../../shared/format.js";
 import {
   NEXT_ENTRY,
@@ -33,6 +36,8 @@ import { watchActionsHeight } from "../../shared/layout.js";
 const SAMPLE_MONTH: MonthKey = "2026-11";
 
 interface AppState {
+  /** True while the flow uses a bundled sample notice (fixed demo date). */
+  demoClock: boolean;
   explanation: NoticeExplanation | null;
   facts: Facts;
   decision: Decision | null;
@@ -41,10 +46,11 @@ interface AppState {
 }
 
 const state: AppState = {
+  demoClock: isSampleMode(),
   explanation: null,
   facts: {},
   decision: null,
-  targetMonth: currentMonthKey(new Date()),
+  targetMonth: isSampleMode() ? SAMPLE_MONTH : currentMonthKey(new Date()),
   entries: {},
 };
 
@@ -79,32 +85,18 @@ function showStep(step: number): void {
 
 // ── AI calls (own Pages Function only) ───────────────────────────────────────
 
-async function callAi(task: "explain" | "facts", file: File): Promise<string> {
+async function callAi(
+  task: "explain" | "facts",
+  file: File,
+  sampleDoc?: SampleDoc
+): Promise<AiResult> {
   const imageBase64 = await fileToBase64(file);
-  let response: Response;
-  try {
-    response = await fetch("/ai", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ task, imageBase64, mimeType: file.type || "image/png" }),
-    });
-  } catch {
-    throw new Error("We could not reach the reading service. Check your internet, then try again.");
-  }
-  let data: { text?: string; error?: string };
-  try {
-    data = (await response.json()) as { text?: string; error?: string };
-  } catch {
-    throw new Error("The reading service did not answer. Please wait a moment and try again.");
-  }
-  if (!response.ok || typeof data.text !== "string") {
-    throw new Error(
-      data.error
-        ? `The reading service said: ${data.error}`
-        : "The reading service did not answer. Please try again."
-    );
-  }
-  return data.text;
+  return requestAi({
+    task,
+    imageBase64,
+    mimeType: file.type || "image/png",
+    ...(sampleDoc ? { sampleFile: sampleDoc.file } : {}),
+  });
 }
 
 // ── Step 1: notice ───────────────────────────────────────────────────────────
@@ -115,24 +107,29 @@ function renderCountdown(): void {
   const ms = deadline ? new Date(deadline).getTime() : NaN;
   if (!deadline || Number.isNaN(ms)) {
     el.style.display = "none";
+    renderDemoLine(el, false);
     return;
   }
-  const days = Math.ceil((ms - Date.now()) / 86_400_000);
+  const days = daysUntil(deadline, clockNow(state.demoClock));
   el.style.display = "block";
   el.textContent =
     days > 0
       ? `${days} day${days === 1 ? "" : "s"} left to answer.`
       : `Your deadline was ${deadline}. Contact your state SNAP office now.`;
+  renderDemoLine(el, state.demoClock);
 }
 
-async function processNotice(file: File): Promise<void> {
-  const explanation = parseNoticeResponse(await callAi("explain", file));
+async function processNotice(file: File, sampleDoc?: SampleDoc): Promise<void> {
+  const { text, fromCache } = await callAi("explain", file, sampleDoc);
+  state.demoClock = sampleDoc !== undefined;
+  const explanation = parseNoticeResponse(text);
   state.explanation = explanation;
   $("notice-fields").innerHTML = `
     <p class="kv"><b>What they ask</b> ${escapeHtml(explanation.request || "—")}</p>
     <p class="kv"><b>Deadline</b> ${escapeHtml(explanation.deadlineDate ?? "not stated")}</p>
     <p class="kv"><b>Case ID</b> ${escapeHtml(explanation.caseId ?? "not stated")}</p>
     <p class="kv"><b>How to answer</b> ${escapeHtml(explanation.howToRespond || "—")}</p>
+    ${fromCache ? `<p class="p small saved-note">${SAVED_READING_NOTE}</p>` : ""}
   `;
   $("notice-result").classList.remove("hidden");
   $("step1").classList.add("ready"); // Next becomes the main button
@@ -245,10 +242,16 @@ function refreshCheckButton(): void {
   btn.textContent = busy ? "Reading your proof…" : "See my months";
 }
 
+/** Sample proofs shown from a recorded reading (live reader failed). */
+const savedReadings = new Set<string>();
+
 async function doProcessProof(file: File, sampleDoc?: SampleDoc): Promise<void> {
-  const extracted = parseFactsResponse(await callAi("facts", file));
+  const { text, fromCache } = await callAi("facts", file, sampleDoc);
+  const extracted = parseFactsResponse(text);
   const key = sampleDoc ? sampleDoc.file : `${file.name}:${file.size}`;
   proofContributions.set(key, extracted);
+  if (fromCache) savedReadings.add(key);
+  else savedReadings.delete(key);
   proofLabels.set(key, sampleDoc?.label ?? file.name);
   mergeFacts();
   renderProofList();
@@ -257,6 +260,7 @@ async function doProcessProof(file: File, sampleDoc?: SampleDoc): Promise<void> 
     proofContributions.size === 1
       ? "We read 1 proof document. Check your numbers below."
       : `We read ${proofContributions.size} proof documents. Hours are added together.`;
+  if (savedReadings.size > 0) status.textContent += ` ${SAVED_READING_NOTE}`;
   status.classList.remove("hidden");
   if (state.decision) decideAndRender(); // a late proof must update a decision already shown
 }
@@ -297,7 +301,7 @@ const STATUS_SUMMARY: Record<Decision["status"], string> = {
 };
 
 function decideAndRender(): void {
-  const decision = evaluate(state.facts);
+  const decision = evaluate(state.facts, () => clockNow(state.demoClock).toISOString());
   state.decision = decision;
   const hoursGiven =
     state.facts.workHoursThisMonth !== undefined || state.facts.workProgramHoursThisMonth !== undefined;
@@ -500,7 +504,7 @@ async function useSampleDoc(doc: SampleDoc): Promise<void> {
   try {
     const file = await loadSampleFile(doc);
     if (doc.kind === "notice") {
-      await processNotice(file);
+      await processNotice(file, doc);
       $("notice-result").scrollIntoView({ behavior: "smooth" });
     } else {
       setTargetMonth(SAMPLE_MONTH); // the sample stubs are for November 2026

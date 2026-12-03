@@ -1,0 +1,112 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=11
+[tool] List Directory
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Grep Search
+[tool] status: InProgress
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=35
+[tool] status: Completed
+[tool] Run Command
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=49
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Grep Search
+[tool] status: InProgress
+[tool] Run Command
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=93
+[tool] status: Completed
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=59
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=263
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=82
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=649
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now update the callers.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=169
+[tool] status: Completed
+[tool] Run Command
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=341
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=503
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=45
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=22
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=19
+[tool] status: Completed
+[tool] Run Command
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=58
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+These two tests assert the old behavior for samples. I'll change them to expect the saved reading and the note.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=35
+[tool] Run Command
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=282
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=28
+[tool] status: Completed
+The step now moves to step 1 because the notice is read. I'll drop that assertion.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=150
+[tool] status: Completed
+Both apps now use the recorded readings when a bundled sample's `/ai` call fails, and the full suite (54 files, 379 tests) passes and both apps build. I didn't run the `/ai` call against the live Workers AI, so the live path is covered only by mocked tests.
+
+- **Cache:** each app has a `src/sample-cache.ts` with the exact recorded strings, keyed by sample file name and task. The Medicaid one is built from `docs/sample-cache/` and the SNAP one from `docs/sample-cache/snap/`.
+- **Fallback:** a new `src/ai-client.ts` in each app handles the `/ai` call. For a bundled sample, any failure (network error, non-2xx or 429, bad JSON, 20 s abort) returns the recorded text. The note "Live reader busy, showing a saved reading of this sample." shows under the notice result, or in the proof status line for pay stubs.
+- **Timeout:** real photos get the same 20 s timeout, and a timeout shows "The reading service took too long. Please wait a moment and try again." Other failures keep the current error messages.
+- **Tests:** new `ai-client.test.ts` files in both apps cover the fallback on 429, network error, bad JSON and timeout, and no fallback for non-sample files.
+- **Changed tests:** I rewrote one existing test in each app's `main-flow.test.ts`. They asserted that a sample with a failing `/ai` shows an error banner, which is now the opposite of the intended behavior.
+- **Not changed:** the SNAP app has no SNAP-specific notice sample, so it still uses the Medicaid LA notice. I put the SNAP recording of that notice in its cache.
+
+Docs: I added a line to `docs/BUILD_LOG.md`.[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=117
+

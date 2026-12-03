@@ -7,9 +7,12 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
+// Judging runs after the sample deadline: pretend the real clock says 2027-01-20.
+const REAL_CLOCK_NOW = new Date("2027-01-20T12:00:00Z");
+
 const NOTICE_TEXT = JSON.stringify({
   request: "Send proof of your work hours for this month.",
-  deadlineDate: "2027-01-15",
+  deadlineDate: "2026-12-24",
   caseId: "SAMPLE-1",
   state: null,
   howToRespond: "Contact your SNAP office.",
@@ -58,6 +61,7 @@ function pick(label: string): void {
 }
 
 beforeAll(async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: REAL_CLOCK_NOW });
   const html = readFileSync("apps/snap-abawd/public/index.html", "utf8");
   document.body.innerHTML = html.match(/<body>([\s\S]*)<\/body>/)![1]!;
   (window as unknown as { __SAMPLE_MODE__?: boolean }).__SAMPLE_MODE__ = true;
@@ -93,10 +97,19 @@ describe("page shell", () => {
 });
 
 describe("sample flow", () => {
+  it("defaults to November 2026 even when the system date is 2027-01-20", () => {
+    expect($("target-month").dataset.value).toBe("2026-11");
+    expect($("target-month-text").textContent).toBe("November 2026");
+  });
+
   it("reads the sample notice", async () => {
     $("notice-sample-row").click();
     await flush();
-    expect($("notice-fields").textContent).toContain("2027-01-15");
+    expect($("notice-fields").textContent).toContain("2026-12-24");
+    // System date is 2027-01-20, but samples use the demo clock (2026-12-03).
+    expect(new Date().getUTCFullYear()).toBe(2027);
+    expect($("countdown").textContent).toBe("21 days left to answer.");
+    expect($("countdown-demo-date").textContent).toBe("Demo date: Dec 3, 2026");
     expect(aiTasks).toContain("explain");
   });
 
@@ -170,13 +183,15 @@ describe("sample flow", () => {
 });
 
 describe("failures", () => {
-  it("shows a clear on-page error when /ai fails", async () => {
+  it("shows the saved reading and a note when /ai fails for a sample", async () => {
     failAi = true;
     $("try-samples-proof").click();
     pick("Pay stub 1 (sample)");
     await flush();
-    expect($("error-banner").classList.contains("hidden")).toBe(false);
-    expect($("error-banner").textContent).toContain("could not use that sample");
+    expect($("error-banner").classList.contains("hidden")).toBe(true);
+    expect($("proof-status").textContent).toContain(
+      "Live reader busy, showing a saved reading of this sample."
+    );
     failAi = false;
   });
 });

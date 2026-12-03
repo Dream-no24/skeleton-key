@@ -162,6 +162,7 @@ details.more[open] > summary { padding-bottom: 4px; }
   margin: 14px 22px 0; background: var(--accentSoft); color: var(--accentInk); border-radius: 12px;
   padding: 10px 14px; font: 600 15px var(--font); display: none;
 }
+.demo-date { margin: 6px 22px 0; color: var(--sub); }
 .card { margin-top: 18px; border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
 .card .kv { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--ink); overflow-wrap: anywhere; }
 .card .kv:last-child { border-bottom: 0; padding-bottom: 0; }

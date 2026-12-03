@@ -1,0 +1,66 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Both apps now use a fixed demo date of 2026-12-03 whenever a bundled sample notice is read, so the sample flow still shows "21 days left to answer." with "Demo date: Dec 3, 2026" under it. Real photos keep the real clock, and the SNAP app defaults to November 2026 in sample mode. All 382 tests pass (55 files), both apps build, and `docs/BUILD_LOG.md` has the new line. I didn't open any image files.
+
+- **Reminders:** I didn't change the `.ics` code. The reminders are built from the notice deadline, not from today's date, so they only ended up in the past because the deadline had passed.
+- **Tests:** The sample flow in both apps runs with the system date faked to 2027-01-20. They assert "21 days left", the demo-date line and the MEETS result. The SNAP test also asserts November 2026 as the default month.
+- **Test data:** I changed the test stubs' notice deadline from 2027-01-15 to 2026-12-24, to match the real sample notice.
+- **Other changes:** The shared clock is in `apps/shared/demo-clock.ts`. The decision timestamp (`evaluatedAt`) now uses the same clock, and I added a small style for the demo-date line.
+
+The `git status` also lists files I didn't touch (the saved-reading cache files and `docs/kiro-logs/kiro_t24.log`). They were already in the workspace.
