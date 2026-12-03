@@ -46,6 +46,11 @@ export interface Facts {
   renewalMonthsProvided?: number; // >= 1 → accepted, non-consecutive ok
   stateHasDictatedSpecificMonths?: boolean; // true → NEEDS_MORE (state may not dictate)
 
+  // SNAP ABAWD time limit (FNA §6(o)) — self-reported, not read from proofs
+  isUnfitForWork?: boolean; // physically or mentally unfit for work
+  isIndianUrbanIndianOrCaliforniaIndian?: boolean; // new exception, P.L. 119-21 §10102
+  isInWorkfare?: boolean; // taking part in a workfare program this month
+
   // Form / identity fields
   caseId?: string;
   memberName?: string;

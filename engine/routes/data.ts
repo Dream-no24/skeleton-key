@@ -92,3 +92,28 @@ export function getRoutesForState(stateCode: string): SubmissionRoute[] {
   const routes = ROUTES_BY_STATE[stateCode.toUpperCase()];
   return routes ? routes : [];
 }
+
+/**
+ * Generic SNAP routes. No state-specific contact data is stored for SNAP, so
+ * nothing here is a phone number, address or URL. The notice itself lists them.
+ */
+export const SNAP_GENERIC_ROUTES: SubmissionRoute[] = [
+  {
+    method: "in-person",
+    label: "Contact your state SNAP office",
+    detail: "Use the contact details printed on your notice.",
+    icon: "building",
+  },
+  {
+    method: "online",
+    label: "Use your state's SNAP website or portal",
+    detail: "Your notice may list the website.",
+    icon: "globe",
+  },
+  {
+    method: "mail",
+    label: "Mail it to the address on your notice",
+    detail: "Keep a copy for yourself.",
+    icon: "mailbox",
+  },
+];

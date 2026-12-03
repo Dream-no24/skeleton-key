@@ -1,0 +1,9 @@
+{
+  "name": "@notice-to-done/snap-abawd",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@notice-to-done/engine": "*"
+  }
+}

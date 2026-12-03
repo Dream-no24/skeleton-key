@@ -1,5 +1,5 @@
 import type { SubmissionRoute } from "../types.js";
-import { getRoutesForState } from "./data.js";
+import { getRoutesForState, SNAP_GENERIC_ROUTES } from "./data.js";
 
 /**
  * Returns the list of submission routes for the given two-letter state code.
@@ -8,4 +8,9 @@ import { getRoutesForState } from "./data.js";
  */
 export function getRoutes(stateCode: string): SubmissionRoute[] {
   return getRoutesForState(stateCode);
+}
+
+/** Generic SNAP routes: no invented phone numbers, addresses or URLs. */
+export function getSnapRoutes(): SubmissionRoute[] {
+  return SNAP_GENERIC_ROUTES.map((r) => ({ ...r }));
 }

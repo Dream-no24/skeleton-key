@@ -1,0 +1,527 @@
+/**
+ * Skeleton Key — SNAP time limit tracker (app controller).
+ *
+ * NETWORK INVARIANT: the only network request this page makes is to its own
+ * /ai Pages Function. It never sends anything to an agency. The .ics files are
+ * made in the browser and offered as downloads only.
+ */
+
+import { evaluate, summarize, entryForDecision } from "../../../engine/rules/snap-abawd/index.js";
+import type { MonthEntry, MonthKey } from "../../../engine/rules/snap-abawd/index.js";
+import { getSnapRoutes } from "../../../engine/routes/index.js";
+import { generateSnapReminders, toICSFile, SNAP_PRODID } from "../../../engine/reminders/index.js";
+import { parseNoticeResponse } from "../../../engine/extractor/notice.js";
+import { parseFactsResponse } from "../../../engine/extractor/facts.js";
+import type { Facts, Decision, NoticeExplanation } from "../../../engine/types.js";
+import { SAMPLE_DOCS, isSampleMode, gateFileInput, loadSampleFile, fileToBase64 } from "./sample-mode.js";
+import type { SampleDoc } from "./sample-mode.js";
+import {
+  NEXT_ENTRY,
+  ENTRY_WORDS,
+  monthLabel,
+  monthEndDate,
+  currentMonthKey,
+  decidingReasons,
+  escapeHtml,
+} from "./month-view.js";
+
+/** Month used when the sample pay stubs are loaded (docs: November 2026). */
+const SAMPLE_MONTH: MonthKey = "2026-11";
+
+interface AppState {
+  explanation: NoticeExplanation | null;
+  facts: Facts;
+  decision: Decision | null;
+  targetMonth: MonthKey;
+  entries: Record<MonthKey, MonthEntry>;
+}
+
+const state: AppState = {
+  explanation: null,
+  facts: {},
+  decision: null,
+  targetMonth: currentMonthKey(new Date()),
+  entries: {},
+};
+
+const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+
+function showError(message: string): void {
+  const el = $("error-banner");
+  el.textContent = message;
+  el.classList.remove("hidden");
+  el.scrollIntoView();
+}
+function hideError(): void {
+  $("error-banner").classList.add("hidden");
+}
+
+function showStep(step: number): void {
+  for (const el of Array.from(document.querySelectorAll<HTMLElement>(".step"))) {
+    el.classList.toggle("active", el.id === `step${step}`);
+  }
+  for (const dot of Array.from(document.querySelectorAll<HTMLElement>("#progress .dot"))) {
+    dot.classList.toggle("done", Number(dot.dataset.step) <= step);
+  }
+  window.scrollTo({ top: 0 });
+}
+
+// ── AI calls (own Pages Function only) ───────────────────────────────────────
+
+async function callAi(task: "explain" | "facts", file: File): Promise<string> {
+  const imageBase64 = await fileToBase64(file);
+  let response: Response;
+  try {
+    response = await fetch("/ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ task, imageBase64, mimeType: file.type || "image/png" }),
+    });
+  } catch {
+    throw new Error("We could not reach the reading service. Check your internet, then try again.");
+  }
+  let data: { text?: string; error?: string };
+  try {
+    data = (await response.json()) as { text?: string; error?: string };
+  } catch {
+    throw new Error("The reading service did not answer. Please wait a moment and try again.");
+  }
+  if (!response.ok || typeof data.text !== "string") {
+    throw new Error(
+      data.error
+        ? `The reading service said: ${data.error}`
+        : "The reading service did not answer. Please try again."
+    );
+  }
+  return data.text;
+}
+
+// ── Step 1: notice ───────────────────────────────────────────────────────────
+
+function renderCountdown(): void {
+  const el = $("countdown");
+  const deadline = state.explanation?.deadlineDate;
+  const ms = deadline ? new Date(deadline).getTime() : NaN;
+  if (!deadline || Number.isNaN(ms)) {
+    el.style.display = "none";
+    return;
+  }
+  const days = Math.ceil((ms - Date.now()) / 86_400_000);
+  el.style.display = "block";
+  el.textContent =
+    days > 0
+      ? `⏳ ${days} day${days === 1 ? "" : "s"} left to answer.`
+      : `⚠ Your deadline was ${deadline}. Contact your state SNAP office now.`;
+}
+
+async function processNotice(file: File): Promise<void> {
+  const explanation = parseNoticeResponse(await callAi("explain", file));
+  state.explanation = explanation;
+  $("notice-fields").innerHTML = `
+    <p class="kv"><b>What they ask:</b> ${escapeHtml(explanation.request || "—")}</p>
+    <p class="kv"><b>Deadline:</b> ${escapeHtml(explanation.deadlineDate ?? "not stated")}</p>
+    <p class="kv"><b>Case ID:</b> ${escapeHtml(explanation.caseId ?? "not stated")}</p>
+    <p class="kv"><b>How to answer:</b> ${escapeHtml(explanation.howToRespond || "—")}</p>
+  `;
+  $("notice-result").classList.remove("hidden");
+  renderCountdown();
+}
+
+// ── Step 2: proof + typed numbers ────────────────────────────────────────────
+
+const MANUAL_FIELDS: Array<{ key: keyof Facts & string; label: string; type: "number" | "checkbox" }> = [
+  { key: "workHoursThisMonth", label: "Hours you worked this month", type: "number" },
+  { key: "workProgramHoursThisMonth", label: "Hours in a work program this month", type: "number" },
+  { key: "isInWorkfare", label: "I am in a workfare program this month", type: "checkbox" },
+  { key: "ageYears", label: "Your age", type: "number" },
+];
+
+/** Optional exemption checklist (step 3). Each item is an exception in the rule pack. */
+const EXEMPTION_TOGGLES: Array<{ label: string; factsKey: keyof Facts & string }> = [
+  { label: "I am responsible for a child under 14", factsKey: "isCaretakerOfChildUnder14" },
+  { label: "I am pregnant", factsKey: "isPregnant" },
+  { label: "I am physically or mentally unfit for work", factsKey: "isUnfitForWork" },
+  { label: "I am exempt from the general SNAP work rules", factsKey: "isExemptFromSNAPWorkRequirement" },
+  {
+    label: "I am an Indian, Urban Indian, or California Indian",
+    factsKey: "isIndianUrbanIndianOrCaliforniaIndian",
+  },
+];
+
+const manualFacts: Record<string, unknown> = {};
+const proofContributions = new Map<string, Facts>();
+const proofLabels = new Map<string, string>();
+const pendingProofReads = new Set<Promise<unknown>>();
+let loadingAllSamples = false;
+
+function renderManualFields(): void {
+  const box = $("manual-facts");
+  for (const f of MANUAL_FIELDS) {
+    const label = document.createElement("label");
+    label.textContent = f.label;
+    const input = document.createElement("input");
+    input.type = f.type;
+    input.dataset.factsKey = f.key;
+    if (f.type === "checkbox") {
+      input.style.width = "28px";
+      input.style.height = "28px";
+      input.style.minHeight = "28px";
+      label.insertBefore(input, label.firstChild);
+    } else {
+      label.appendChild(input);
+    }
+    box.appendChild(label);
+  }
+}
+
+function collectManualFacts(): void {
+  for (const f of MANUAL_FIELDS) delete manualFacts[f.key];
+  for (const input of Array.from(
+    document.querySelectorAll<HTMLInputElement>("#manual-facts input[data-facts-key]")
+  )) {
+    const key = input.dataset.factsKey as string;
+    if (input.type === "checkbox") {
+      if (input.checked) manualFacts[key] = true;
+    } else if (input.value !== "") {
+      const n = Number(input.value);
+      if (Number.isFinite(n) && n >= 0) manualFacts[key] = n;
+    }
+  }
+  mergeFacts();
+}
+
+/** Typed values win. Work hours from every proof are added together. */
+function mergeFacts(): void {
+  const merged: Record<string, unknown> = { ...manualFacts };
+  let proofHours = 0;
+  let sawHours = false;
+  for (const f of proofContributions.values()) {
+    if (typeof f.workHoursThisMonth === "number") {
+      proofHours += f.workHoursThisMonth;
+      sawHours = true;
+    }
+  }
+  if (sawHours && merged["workHoursThisMonth"] === undefined) merged["workHoursThisMonth"] = proofHours;
+  state.facts = merged as Facts;
+}
+
+function trimNum(n: number): string {
+  return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, "");
+}
+
+function renderProofList(): void {
+  const list = $("proof-list");
+  list.innerHTML = "";
+  let total = 0;
+  for (const [key, facts] of proofContributions) {
+    const h = typeof facts.workHoursThisMonth === "number" ? facts.workHoursThisMonth : 0;
+    total += h;
+    const li = document.createElement("li");
+    li.textContent = `${proofLabels.get(key) ?? key} — ${h > 0 ? `${trimNum(h)} hours` : "no hours read"}`;
+    list.appendChild(li);
+  }
+  $("proof-totals").textContent =
+    proofContributions.size === 0
+      ? ""
+      : `Total so far: ${trimNum(total)} hours. Hours from every proof are added together.`;
+}
+
+function refreshCheckButton(): void {
+  const btn = $<HTMLButtonElement>("check-status");
+  const busy = pendingProofReads.size > 0 || loadingAllSamples;
+  btn.disabled = busy;
+  btn.textContent = busy ? "Reading your proof…" : "Next: See my months";
+}
+
+async function doProcessProof(file: File, sampleDoc?: SampleDoc): Promise<void> {
+  const extracted = parseFactsResponse(await callAi("facts", file));
+  const key = sampleDoc ? sampleDoc.file : `${file.name}:${file.size}`;
+  proofContributions.set(key, extracted);
+  proofLabels.set(key, sampleDoc?.label ?? file.name);
+  mergeFacts();
+  renderProofList();
+  const status = $("proof-status");
+  status.textContent =
+    proofContributions.size === 1
+      ? "We read 1 proof document. Check your numbers below."
+      : `We read ${proofContributions.size} proof documents. Hours are added together.`;
+  status.classList.remove("hidden");
+  if (state.decision) decideAndRender(); // a late proof must update a decision already shown
+}
+
+function processProof(file: File, sampleDoc?: SampleDoc): Promise<void> {
+  const work = doProcessProof(file, sampleDoc);
+  pendingProofReads.add(work);
+  refreshCheckButton();
+  const status = $("proof-status");
+  status.textContent = "We are reading your proof. This can take a moment…";
+  status.classList.remove("hidden");
+  void work.catch(() => {});
+  return work.finally(() => {
+    pendingProofReads.delete(work);
+    refreshCheckButton();
+  });
+}
+
+// ── Step 3: month decision + 36-month tracker ───────────────────────────────
+
+const STATUS_TEXT: Record<Decision["status"], string> = {
+  MEETS: "MEETS — this month counts as working",
+  EXEMPT: "EXEMPT — the time limit does not apply",
+  NEEDS_MORE: "NEEDS MORE — this month may count toward your 3",
+};
+
+function decideAndRender(): void {
+  const decision = evaluate(state.facts);
+  state.decision = decision;
+  const hoursGiven =
+    state.facts.workHoursThisMonth !== undefined || state.facts.workProgramHoursThisMonth !== undefined;
+  const entry = entryForDecision(decision.status, hoursGiven);
+  if (entry === "none") delete state.entries[state.targetMonth];
+  else state.entries[state.targetMonth] = entry;
+  renderDecision(decision);
+  renderTracker();
+}
+
+function renderDecision(decision: Decision): void {
+  $("decision-chip").innerHTML = `<span class="chip ${decision.status}">${STATUS_TEXT[decision.status]}</span>`;
+  const reasons = $("decision-reasons");
+  reasons.innerHTML = "";
+  for (const r of decidingReasons(decision)) {
+    const word = r.status === "MEETS" ? "Met" : r.status === "EXEMPT" ? "Exempt" : "Needs more";
+    const div = document.createElement("div");
+    div.className = "reason";
+    div.innerHTML = `
+      <span class="law-pill">${escapeHtml(word)}</span>
+      <div>${escapeHtml(r.reason)}</div>
+      <details class="law"><summary>Show the law</summary>
+        <div class="citation">${escapeHtml(r.source)}</div>
+      </details>`;
+    reasons.appendChild(div);
+  }
+}
+
+function renderExemptionChecklist(): void {
+  const list = $("exemption-list");
+  list.innerHTML = "";
+  for (const t of EXEMPTION_TOGGLES) {
+    const label = document.createElement("label");
+    label.style.cssText = "display:flex;align-items:center;gap:10px;margin:8px 0;font-size:17px;";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.style.cssText = "width:28px;height:28px;min-height:28px;flex-shrink:0;";
+    cb.dataset.factsKey = t.factsKey;
+    cb.addEventListener("change", () => {
+      if (cb.checked) manualFacts[t.factsKey] = true;
+      else delete manualFacts[t.factsKey];
+      mergeFacts();
+      decideAndRender();
+    });
+    label.appendChild(cb);
+    label.append(t.label);
+    list.appendChild(label);
+  }
+}
+
+function renderTracker(): void {
+  const s = summarize(state.entries, state.targetMonth);
+  $("sum-countable").textContent = String(s.countable);
+  $("sum-working").textContent = String(s.working);
+  $("sum-remaining").textContent = String(s.remaining);
+  $("tracker-note").textContent = s.limitReached
+    ? "You have used all 3 countable months. To keep SNAP, you need 80 hours of work or a work program each month, or an exception. Contact your state SNAP office."
+    : `You have ${s.remaining} countable month${s.remaining === 1 ? "" : "s"} left in this 36-month window.`;
+
+  const grid = $("month-grid");
+  grid.innerHTML = "";
+  for (const key of s.window) {
+    const entry: MonthEntry = state.entries[key] ?? "none";
+    const { name, year } = monthLabel(key);
+    const isCurrent = key === state.targetMonth;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `${entry}${isCurrent ? " current" : ""}`;
+    btn.dataset.month = key;
+    btn.innerHTML = `<b>${escapeHtml(name)}</b>${escapeHtml(year)}`;
+    btn.setAttribute("aria-label", `${name} 20${year}: ${ENTRY_WORDS[entry]}${isCurrent ? " (this month, set from your numbers)" : ""}`);
+    if (isCurrent) btn.disabled = true;
+    else
+      btn.addEventListener("click", () => {
+        const next = NEXT_ENTRY[state.entries[key] ?? "none"];
+        if (next === "none") delete state.entries[key];
+        else state.entries[key] = next;
+        renderTracker();
+      });
+    grid.appendChild(btn);
+  }
+  buildReminders();
+  renderRoutes();
+}
+
+// ── Step 4: routes + reminders ───────────────────────────────────────────────
+
+function renderRoutes(): void {
+  const box = $("routes");
+  box.innerHTML = "";
+  const icons: Record<string, string> = { online: "🌐", email: "✉", fax: "📠", mail: "📬", phone: "📞", "in-person": "🏢", qr: "🌐" };
+  for (const route of getSnapRoutes()) {
+    const card = document.createElement("div");
+    card.className = "route-card";
+    card.innerHTML = `
+      <span class="icon" aria-hidden="true">${icons[route.method] ?? "📄"}</span>
+      <span class="body">
+        <span class="method">${escapeHtml(route.method)}</span><br>
+        <span class="detail">${escapeHtml(route.label)}<br>${escapeHtml(route.detail ?? "")}</span>
+      </span>`;
+    box.appendChild(card);
+  }
+}
+
+
+function buildReminders(): void {
+  const raw = state.explanation?.deadlineDate;
+  const parsed = raw ? new Date(raw) : null;
+  const deadline = parsed && !Number.isNaN(parsed.getTime()) ? parsed : null;
+  const reminders = generateSnapReminders(deadline, monthEndDate(state.targetMonth));
+  const make = (id: string, index: number, show: boolean): void => {
+    const a = $<HTMLAnchorElement>(id);
+    const r = reminders[index];
+    a.classList.toggle("hidden", !show || !r);
+    if (show && r) a.href = URL.createObjectURL(new Blob([toICSFile([r], SNAP_PRODID)], { type: "text/calendar" }));
+  };
+  make("ics-deadline", 0, deadline !== null);
+  make("ics-month-end", deadline ? 1 : 0, true);
+}
+
+// ── Sample sheet ─────────────────────────────────────────────────────────────
+
+function openSampleSheet(kind: "notice" | "proof"): void {
+  const list = $("sample-list");
+  list.innerHTML = "";
+  for (const doc of SAMPLE_DOCS.filter((d) => d.kind === kind)) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "doc";
+    btn.textContent = doc.label;
+    btn.addEventListener("click", async () => {
+      $("samplesheet").classList.remove("open");
+      await useSampleDoc(doc);
+    });
+    list.appendChild(btn);
+  }
+  $("samplesheet").classList.add("open");
+}
+
+function setTargetMonth(key: MonthKey): void {
+  state.targetMonth = key;
+  $<HTMLInputElement>("target-month").value = key;
+}
+
+async function useSampleDoc(doc: SampleDoc): Promise<void> {
+  hideError();
+  try {
+    const file = await loadSampleFile(doc);
+    if (doc.kind === "notice") {
+      await processNotice(file);
+      $("notice-result").scrollIntoView({ behavior: "smooth" });
+    } else {
+      setTargetMonth(SAMPLE_MONTH); // the sample stubs are for November 2026
+      await processProof(file, doc);
+    }
+  } catch (err) {
+    showError(`We could not use that sample. ${err instanceof Error ? err.message : ""}`.trim());
+  }
+}
+
+async function useAllSampleProof(): Promise<void> {
+  if (loadingAllSamples) return;
+  hideError();
+  loadingAllSamples = true;
+  setTargetMonth(SAMPLE_MONTH);
+  refreshCheckButton();
+  const btn = $<HTMLButtonElement>("use-all-samples");
+  const label = btn.textContent;
+  try {
+    const docs = SAMPLE_DOCS.filter((d) => d.kind === "proof");
+    let i = 0;
+    for (const doc of docs) {
+      i++;
+      btn.textContent = `Reading pay stub ${i} of ${docs.length}…`;
+      await processProof(await loadSampleFile(doc), doc);
+    }
+  } catch (err) {
+    showError(`We could not use the samples. ${err instanceof Error ? err.message : ""}`.trim());
+  } finally {
+    loadingAllSamples = false;
+    btn.textContent = label;
+    refreshCheckButton();
+  }
+}
+
+// ── Wiring ───────────────────────────────────────────────────────────────────
+
+function init(): void {
+  renderManualFields();
+  renderExemptionChecklist();
+  setTargetMonth(state.targetMonth);
+
+  const noticeInput = $<HTMLInputElement>("notice-file");
+  const proofInput = $<HTMLInputElement>("proof-file");
+  gateFileInput(noticeInput, (doc) => void useSampleDoc(doc));
+  gateFileInput(proofInput, (doc) => void useSampleDoc(doc));
+  if (isSampleMode()) {
+    for (const id of ["notice-note", "proof-note"]) $(id).classList.remove("hidden");
+  }
+
+  noticeInput.addEventListener("change", async () => {
+    const file = noticeInput.files?.[0];
+    if (!file) return;
+    try {
+      await processNotice(file);
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "We could not read that notice.");
+    }
+  });
+  proofInput.addEventListener("change", async () => {
+    const file = proofInput.files?.[0];
+    if (!file) return;
+    try {
+      await processProof(file);
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "We could not read that proof.");
+    }
+  });
+
+  $("try-samples").addEventListener("click", () => openSampleSheet("notice"));
+  $("try-samples-proof").addEventListener("click", () => openSampleSheet("proof"));
+  $("close-sheet").addEventListener("click", () => $("samplesheet").classList.remove("open"));
+  $("use-all-samples").addEventListener("click", () => void useAllSampleProof());
+
+  $("to-step2").addEventListener("click", () => {
+    hideError();
+    showStep(2);
+  });
+
+  $<HTMLInputElement>("target-month").addEventListener("change", (e) => {
+    const v = (e.target as HTMLInputElement).value;
+    if (/^\d{4}-(0[1-9]|1[0-2])$/.test(v)) state.targetMonth = v;
+  });
+
+  $("check-status").addEventListener("click", async () => {
+    hideError();
+    if (pendingProofReads.size > 0) {
+      refreshCheckButton();
+      await Promise.allSettled(Array.from(pendingProofReads));
+    }
+    collectManualFacts();
+    decideAndRender();
+    showStep(3);
+  });
+
+  $("to-step4").addEventListener("click", () => {
+    hideError();
+    showStep(4);
+  });
+}
+
+init();

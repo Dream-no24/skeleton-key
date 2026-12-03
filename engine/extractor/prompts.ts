@@ -12,8 +12,9 @@
  * Build the prompt used to explain a Medicaid community engagement notice.
  * Returns a fully-rendered string ready to pass to the AI provider.
  */
-export function buildNoticePrompt(): string {
-  return `You are a plain-language helper. Read this Medicaid notice image. Explain it simply. Use short sentences. Use everyday words. Write at a 6th-grade reading level.
+export function buildNoticePrompt(program: "medicaid" | "snap" = "medicaid"): string {
+  const name = program === "snap" ? "SNAP (food benefits)" : "Medicaid";
+  return `You are a plain-language helper. Read this ${name} notice image. Explain it simply. Use short sentences. Use everyday words. Write at a 6th-grade reading level.
 
 Do NOT use the words "meets", "exempt", or any words that judge whether a person qualifies. Just describe what the notice says.
 

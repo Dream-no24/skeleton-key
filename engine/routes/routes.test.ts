@@ -111,3 +111,16 @@ describe("NE routes are the verified DHHS contacts", () => {
     expect(text).toContain("P.O. Box 2992, Omaha, NE 68103-2992");
   });
 });
+
+describe("getSnapRoutes()", () => {
+  it("returns generic routes with no digits and no URLs", async () => {
+    const { getSnapRoutes } = await import("./index.js");
+    const routes = getSnapRoutes();
+    expect(routes.length).toBeGreaterThan(0);
+    expect(routes[0]?.label).toBe("Contact your state SNAP office");
+    for (const r of routes) {
+      expect(r.url).toBeUndefined();
+      expect(`${r.label} ${r.detail ?? ""}`).not.toMatch(/\d|https?:|@/);
+    }
+  });
+});

@@ -122,15 +122,56 @@ export function serializeICS(reminder: ICSReminder): string {
 /**
  * Wrap one or more serialized VEVENTs in a full VCALENDAR.
  */
-export function toICSFile(reminders: ICSReminder[]): string {
+export function toICSFile(
+  reminders: ICSReminder[],
+  prodId = "-//Notice to Done//Medicaid CE//EN"
+): string {
   const events = reminders.map((r) => serializeICS(r)).join("\r\n");
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Notice to Done//Medicaid CE//EN",
+    `PRODID:${prodId}`,
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     events,
     "END:VCALENDAR",
   ].join("\r\n");
+}
+
+// ── SNAP ABAWD reminders ─────────────────────────────────────────────────────
+
+export const SNAP_PRODID = "-//Notice to Done//SNAP ABAWD//EN";
+
+/**
+ * Pure. SNAP reminders: an optional notice deadline, plus a month-end
+ * reminder to gather proof of 80 hours. No phone numbers or addresses.
+ */
+export function generateSnapReminders(
+  deadline: Date | null,
+  monthEnd: Date
+): ICSReminder[] {
+  const out: ICSReminder[] = [];
+  if (deadline) {
+    const d = toISODateStr(deadline);
+    out.push({
+      uid: `snap-deadline-${d}@notice-to-done.invalid`,
+      summary: `SNAP notice deadline — respond by ${d}`,
+      dtstart: toICSDate(deadline),
+      dtend: toICSDate(nextDay(deadline)),
+      description:
+        `Your SNAP notice says to respond by ${d}. ` +
+        `Contact your state SNAP office if you have questions.`,
+    });
+  }
+  const m = toISODateStr(monthEnd);
+  out.push({
+    uid: `snap-month-end-${m}@notice-to-done.invalid`,
+    summary: `SNAP: save proof of 80 work hours — month ends ${m}`,
+    dtstart: toICSDate(monthEnd),
+    dtend: toICSDate(nextDay(monthEnd)),
+    description:
+      `Check that you worked or took part in a program for 80 hours this month. ` +
+      `Keep your pay stubs. Contact your state SNAP office if you are unsure.`,
+  });
+  return out;
 }

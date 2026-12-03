@@ -154,3 +154,21 @@ describe("Property 7: Reminder generator is pure and RFC 5545 complete", () => {
     );
   });
 });
+
+describe("generateSnapReminders()", () => {
+  it("makes a deadline event and a month-end event", async () => {
+    const { generateSnapReminders, toICSFile, SNAP_PRODID } = await import("./index.js");
+    const r = generateSnapReminders(new Date("2026-12-24T00:00:00Z"), new Date("2026-11-30T00:00:00Z"));
+    expect(r).toHaveLength(2);
+    expect(r[0]?.summary).toBe("SNAP notice deadline — respond by 2026-12-24");
+    expect(r[1]?.dtstart).toBe("20261130");
+    const ics = toICSFile(r, SNAP_PRODID);
+    expect(ics).toContain("PRODID:-//Notice to Done//SNAP ABAWD//EN");
+    expect(ics).not.toContain("Medicaid");
+  });
+
+  it("omits the deadline event when there is no deadline", async () => {
+    const { generateSnapReminders } = await import("./index.js");
+    expect(generateSnapReminders(null, new Date("2026-11-30T00:00:00Z"))).toHaveLength(1);
+  });
+});

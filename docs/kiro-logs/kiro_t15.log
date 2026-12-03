@@ -1,0 +1,89 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+macOS sed failed; fix the workfare files directly.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Fix test whitespace; then write the spec.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+I built the SNAP ABAWD app, the `snap-abawd` rule pack and the spec. `vitest --run` passes (51 files, 356 tests), `tsc --noEmit` is clean for the engine, mcp and both apps, and the secret scan passes. The app's initial JS is about 8 kB gzipped. I didn't deploy or push. `dist/` is gitignored.
+
+- **Spec:** `.kiro/specs/snap-abawd/` has requirements (EARS), design and tasks, with every task marked done.
+- **Rule pack:** `engine/rules/snap-abawd/` has the exact SOURCE string. It covers ages 18–64, 80 hours of work, 80 work program hours, workfare and the five exceptions. Veterans, homeless people and former foster youth have no clause, and a property test checks that those flags never change the result. Every clause has unit and fast-check tests, and so do the whole pack and the 36-month tracker.
+- **App:** `apps/snap-abawd/` has the Notice → Proof → Months → Send steps in the medicaid-work style. The Months step shows the 36-month grid with counted-as-working and months-remaining. It also has deciding reasons only (each with "Show the law"), the optional exemption checklist, and generic routes with no phone numbers. It shows the SAMPLE banner, `noindex` and "Do not upload real documents". "Use all sample proof" reads both pay stubs and sums them to 82 hours for 2026-11.
+- **Function and build:** `/ai` is a copy of the Medicaid function that uses the SNAP notice prompt. `npm run build:snap` writes `apps/snap-abawd/dist`, including `/samples`.
+- **Engine changes:** I added optional fields to `Facts` and extended the shared engine without changing Medicaid behavior: the notice prompt, `.ics` reminders and routes. I also added `apps/snap-abawd` to the workspaces and refreshed `package-lock.json`.
+
+Assumptions and gaps:
+- **Sample notice:** There is no SNAP sample notice image, so the notice step offers the Louisiana Medicaid sample, labelled "demo only, a Medicaid sample". It is listed as a TODO in the design.
+- **Hours:** Work hours and work program hours are not added together, because the source lists each alone. Please confirm this against the FNS memo.
+- **36-month period:** The window is the 36 months ending at the chosen month. The source doesn't say how a state sets the period, so the UI tells people to ask their state SNAP office.
+- **CSP:** This app's `_headers` allows inline styles, and the sample flag is an external `/sample-flag.js`.

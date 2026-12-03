@@ -1,0 +1,72 @@
+import { CloudflareWorkersAIProvider } from "../../../engine/extractor/workers-ai.js";
+import type { AIImageRequest } from "../../../engine/extractor/ai-provider.js";
+import { buildNoticePrompt, buildFactsPrompt } from "../../../engine/extractor/prompts.js";
+
+/**
+ * The single Cloudflare Pages Function for the SNAP app (same contract as the
+ * Medicaid app's /ai). Proxies to the Workers AI binding (env.AI). No keys in
+ * source: the model ID comes from context.env.MODEL_ID (Cloudflare dashboard).
+ */
+
+type WorkersAiBinding = { run(model: string, input: unknown): Promise<unknown> };
+
+interface Env {
+  AI: WorkersAiBinding;
+  MODEL_ID: string;
+}
+
+interface PagesContext {
+  request: Request;
+  env: Env;
+}
+
+interface AiRequestBody {
+  task: string;
+  imageBase64: string;
+  mimeType: string;
+}
+
+function jsonResponse(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+export const onRequestPost = async (context: PagesContext): Promise<Response> => {
+  let body: AiRequestBody;
+  try {
+    body = (await context.request.json()) as AiRequestBody;
+  } catch {
+    return jsonResponse({ error: "Invalid JSON body" }, 500);
+  }
+
+  if (
+    typeof body.task !== "string" ||
+    typeof body.imageBase64 !== "string" ||
+    typeof body.mimeType !== "string"
+  ) {
+    return jsonResponse({ error: "task, imageBase64, and mimeType are required strings" }, 500);
+  }
+  if (body.task !== "explain" && body.task !== "facts") {
+    return jsonResponse({ error: "task must be 'explain' or 'facts'" }, 500);
+  }
+
+  try {
+    const provider = new CloudflareWorkersAIProvider(context.env.AI, context.env.MODEL_ID);
+    const req: AIImageRequest = {
+      imageBase64: body.imageBase64,
+      mimeType: body.mimeType,
+      prompt: body.task === "explain" ? buildNoticePrompt("snap") : buildFactsPrompt(),
+      maxTokens: 600,
+    };
+    const text =
+      body.task === "explain"
+        ? await provider.analyzeImage(req)
+        : await provider.extractFacts(req);
+    return jsonResponse({ text });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    return jsonResponse({ error: message }, 500);
+  }
+};
