@@ -10,7 +10,7 @@ MEETS / EXEMPT / NEEDS MORE with the cited law → the state's real form filled 
 Not an official decision. It never submits anything for you.
 
 ## Why
-From 2027-01-01, 44 states require Medicaid expansion adults to show 80 hours/month of work or an exemption.
+By 2027-01-01, 43 states and Washington, D.C. require Medicaid expansion adults to show 80 hours/month of work or an exemption.
 In Nebraska, 92% of coverage losses at renewal were people who did not answer a verification request (KFF, Sep 2026).
 
 ## Repo map

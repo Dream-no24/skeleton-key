@@ -3,7 +3,7 @@
 ## Introduction
 
 Notice to Done — Medicaid Edition is a mobile-first web application that helps low-income adults (19–64)
-understand and respond to Medicaid community engagement verification notices. Starting 2027-01-01, 44 states
+understand and respond to Medicaid community engagement verification notices. By 2027-01-01, 43 states and D.C.
 must enforce work requirements under P.L. 119-21 §71119 (SSA §1902(xx)). Notices are written at a 14th-grade
 reading level; 92% of people who lost coverage in early enforcement states never responded to a request.
 

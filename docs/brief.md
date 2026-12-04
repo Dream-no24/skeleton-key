@@ -3,7 +3,7 @@
 Kiroween 2026 entry. Target category: Skeleton Crew (one notice engine + two apps). Fallback: Frankenstein (single Medicaid app).
 
 ## Problem
-Starting 2027-01-01, 44 states must condition Medicaid expansion coverage on "community engagement"
+By 2027-01-01, 43 states and Washington, D.C. must condition Medicaid expansion coverage on "community engagement"
 (work requirements). CBO estimated 18.5M people/year subject to it (KFF). In Nebraska, the first state
 to enforce, 92% of people who lost coverage at renewal did not respond to a verification request (KFF, Sept 2026).
 Notices are written at a 14th-grade reading level (MACPAC, Oct 2026). During the 2023-24 Medicaid unwinding,
